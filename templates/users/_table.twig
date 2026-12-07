@@ -1,0 +1,24 @@
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Name</th><th>Username / email</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}{% include 'users/_row.twig' %}{% else %}
+          <tr><td colspan="5" class="text-center text-body-secondary py-4">No users match.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+  <div class="card-footer d-flex justify-content-between align-items-center">
+    <span class="small text-body-secondary">{{ total }} users · page {{ page }} of {{ pages }}</span>
+    <div class="btn-group">
+      {% set qs = {'q': filters.q, 'role': filters.role, 'status': filters.status} %}
+      <a class="btn btn-outline-secondary btn-sm{{ page <= 1 ? ' disabled' }}" href="/admin/users?{{ qs|merge({'page': page - 1})|url_encode }}">Previous</a>
+      <a class="btn btn-outline-secondary btn-sm{{ page >= pages ? ' disabled' }}" href="/admin/users?{{ qs|merge({'page': page + 1})|url_encode }}">Next</a>
+    </div>
+  </div>
+  {% endif %}
+</div>

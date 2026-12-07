@@ -1,0 +1,24 @@
+<tr id="user-{{ u.id }}">
+  <td>{{ u.name }}</td>
+  <td class="font-monospace">{{ u.username ?? u.email }}</td>
+  <td>{{ {'user': 'Participant', 'researcher': 'Researcher', 'admin': 'Administrator'}[u.role] }}</td>
+  <td>
+    {% if u.locked %}<span class="badge text-bg-warning">Locked</span>
+    {% elseif u.active %}<span class="badge text-bg-success">Active</span>
+    {% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+  </td>
+  <td class="text-end text-nowrap">
+    {% if u.locked %}
+      <button class="btn btn-outline-warning btn-sm" hx-post="/admin/users/{{ u.id }}/unlock" hx-target="#user-{{ u.id }}" hx-swap="outerHTML">Unlock</button>
+    {% endif %}
+    {% if staff.id == u.id %}
+      <button class="btn btn-outline-secondary btn-sm" disabled title="You cannot deactivate yourself">Deactivate</button>
+    {% elseif u.active %}
+      <button class="btn btn-outline-danger btn-sm" hx-post="/admin/users/{{ u.id }}/toggle" hx-target="#user-{{ u.id }}" hx-swap="outerHTML"
+              hx-confirm="Deactivate {{ u.name }}? They are logged out of the app immediately.">Deactivate</button>
+    {% else %}
+      <button class="btn btn-outline-success btn-sm" hx-post="/admin/users/{{ u.id }}/toggle" hx-target="#user-{{ u.id }}" hx-swap="outerHTML">Activate</button>
+    {% endif %}
+    <a class="btn btn-outline-primary btn-sm" href="/admin/users/{{ u.id }}/edit">Edit</a>
+  </td>
+</tr>

@@ -1,0 +1,120 @@
+-- MySQL 8.4. Run once: php bin/migrate.php  (swap for Phinx when migrations start to accumulate).
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  username CHAR(6) NULL UNIQUE,              -- app users: 6 digits
+  email VARCHAR(255) NULL UNIQUE,            -- staff only
+  password VARCHAR(255) NOT NULL,            -- argon2id hash of the 4-digit PIN (or staff password)
+  role ENUM('admin','researcher','user') NOT NULL DEFAULT 'user',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  failed_logins TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  locked_until DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Only the SHA-256 of the secret part is stored, so a DB leak does not leak usable tokens.
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_used_at DATETIME NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Translatable columns are JSON objects keyed by locale: {"en": "...", "si": "..."}
+CREATE TABLE IF NOT EXISTS topics (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `key` VARCHAR(255) NOT NULL UNIQUE,
+  title JSON NOT NULL,
+  body JSON NOT NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  is_published TINYINT(1) NOT NULL DEFAULT 1,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS faqs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  question JSON NOT NULL,
+  answer JSON NOT NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  is_published TINYINT(1) NOT NULL DEFAULT 1,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS app_messages (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `key` VARCHAR(255) NOT NULL UNIQUE,
+  `group` VARCHAR(255) NOT NULL,
+  title JSON NULL,
+  text JSON NOT NULL,
+  short_text JSON NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX (`group`)
+) ENGINE=InnoDB;
+
+-- Ranges are stored per unit as printed in the guideline; never convert one to the other.
+CREATE TABLE IF NOT EXISTS sugar_targets (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `key` VARCHAR(255) NOT NULL UNIQUE,
+  label JSON NOT NULL,
+  min_mgdl SMALLINT UNSIGNED NOT NULL,
+  max_mgdl SMALLINT UNSIGNED NOT NULL,
+  min_mmol DECIMAL(4,1) NOT NULL,
+  max_mmol DECIMAL(4,1) NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- User-owned data synced from the app. Sensitive numbers are encrypted (Hip\Crypto\Cipher), hence TEXT.
+-- Sync never hard-deletes: deleted_at is a tombstone. client_updated_at decides conflicts (newest wins);
+-- server_updated_at is the pull cursor. All datetimes are UTC.
+CREATE TABLE IF NOT EXISTS profiles (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  height_cm TEXT NULL,
+  pre_pregnancy_weight_kg TEXT NULL,
+  client_updated_at DATETIME(3) NOT NULL,
+  server_updated_at DATETIME(6) NOT NULL,
+  INDEX (server_updated_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS weight_entries (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  uuid CHAR(36) NOT NULL UNIQUE,
+  user_id BIGINT UNSIGNED NOT NULL,
+  weight_kg TEXT NOT NULL,
+  recorded_at DATETIME NOT NULL,
+  utc_offset_minutes SMALLINT NULL,
+  client_updated_at DATETIME(3) NOT NULL,
+  server_updated_at DATETIME(6) NOT NULL,
+  deleted_at DATETIME NULL,
+  INDEX (user_id, server_updated_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sugar_readings (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  uuid CHAR(36) NOT NULL UNIQUE,
+  user_id BIGINT UNSIGNED NOT NULL,
+  slot VARCHAR(32) NOT NULL,
+  value TEXT NOT NULL,                 -- as entered, in `unit`
+  unit VARCHAR(8) NOT NULL,            -- mg/dL or mmol/L
+  recorded_at DATETIME NOT NULL,
+  utc_offset_minutes SMALLINT NULL,
+  client_updated_at DATETIME(3) NOT NULL,
+  server_updated_at DATETIME(6) NOT NULL,
+  deleted_at DATETIME NULL,
+  INDEX (user_id, server_updated_at),
+  INDEX (user_id, recorded_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Admin-panel sessions. Only the SHA-256 of the cookie value is stored.
+CREATE TABLE IF NOT EXISTS sessions (
+  id CHAR(64) PRIMARY KEY,
+  data MEDIUMTEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  last_active DATETIME NOT NULL,
+  INDEX (last_active)
+) ENGINE=InnoDB;

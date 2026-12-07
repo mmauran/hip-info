@@ -1,0 +1,9 @@
+{% extends 'base.twig' %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-5">{{ code }}</h1>
+  <p class="lead">{{ message }}</p>
+  <a href="/admin" class="btn btn-primary">Back to the admin panel</a>
+</div>
+{% endblock %}

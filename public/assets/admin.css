@@ -1,0 +1,2 @@
+/* Small additions on top of Bootstrap; no build step. */
+.htmx-request.btn, .htmx-request .btn { opacity: .6; pointer-events: none; }

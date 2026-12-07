@@ -1,0 +1,46 @@
+{% extends 'base.twig' %}
+{% block title %}Add user{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Add user</h1>
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link{{ type == 'app' ? ' active' }}" href="/admin/users/new">Participant (app)</a></li>
+  <li class="nav-item"><a class="nav-link{{ type == 'staff' ? ' active' }}" href="/admin/users/new?type=staff">Staff (admin / researcher)</a></li>
+</ul>
+<div class="card shadow-sm"><div class="card-body" style="max-width:36rem">
+<form method="post" action="/admin/users" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input type="hidden" name="type" value="{{ type }}">
+  <div class="mb-3">
+    <label class="form-label" for="name">Name</label>
+    <input class="form-control{{ errors.name is defined ? ' is-invalid' }}" id="name" name="name" value="{{ old.name ?? '' }}" required>
+    {% if errors.name is defined %}<div class="invalid-feedback">{{ errors.name }}</div>{% endif %}
+  </div>
+  {% if type == 'app' %}
+    <p class="text-body-secondary">A 6-digit username and a 4-digit PIN are generated. They are shown once on the next page; hand them to the participant.</p>
+  {% else %}
+    <div class="mb-3">
+      <label class="form-label" for="email">Email</label>
+      <input type="email" class="form-control{{ errors.email is defined ? ' is-invalid' }}" id="email" name="email" value="{{ old.email ?? '' }}" required>
+      {% if errors.email is defined %}<div class="invalid-feedback">{{ errors.email }}</div>{% endif %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="role">Role</label>
+      <select class="form-select{{ errors.role is defined ? ' is-invalid' }}" id="role" name="role" required>
+        <option value="">Choose…</option>
+        <option value="admin"{{ (old.role ?? '') == 'admin' ? ' selected' }}>Administrator</option>
+        <option value="researcher"{{ (old.role ?? '') == 'researcher' ? ' selected' }}>Researcher</option>
+      </select>
+      {% if errors.role is defined %}<div class="invalid-feedback">{{ errors.role }}</div>{% endif %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="password">Password</label>
+      <input type="password" class="form-control{{ errors.password is defined ? ' is-invalid' }}" id="password" name="password" autocomplete="new-password" required>
+      <div class="form-text">At least 12 characters.</div>
+      {% if errors.password is defined %}<div class="invalid-feedback">{{ errors.password }}</div>{% endif %}
+    </div>
+  {% endif %}
+  <button class="btn btn-primary" type="submit">{{ type == 'app' ? 'Generate credentials' : 'Create account' }}</button>
+  <a class="btn btn-link" href="/admin/users">Cancel</a>
+</form>
+</div></div>
+{% endblock %}

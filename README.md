@@ -1,0 +1,22 @@
+# HIP-Info API: Slim 4 skeleton
+
+Same `/api/v1` contract as the Laravel backend (`~/PhpstormProjects/hip-info-api/docs/API.md`), so the Android app does not change.
+Done: `POST /login`, `POST /logout`, `GET /me`, `GET /content` (ETag/304), `POST /sync` (encrypted at rest). Admin panel shell + Users (Twig, htmx, Bootstrap 5.3, vendored in `public/assets`). Not yet: content editing pages, content seeders, data export.
+
+    composer install
+    cp .env.example .env            # set DB_* and APP_KEY (back APP_KEY up separately from DB backups)
+    php bin/migrate.php             # applies db/schema.sql
+    php bin/create-admin.php "Your Name" you@example.org   # first administrator; panel at /admin
+    php -S 127.0.0.1:8088 -t public # dev server
+
+Tests (47) need a MySQL database: `TEST_DB_DSN=... TEST_DB_USER=... TEST_DB_PASS=... vendor/bin/phpunit` (tables are truncated).
+Requires PHP 8.4 with `pdo_mysql` and `sodium`.
+
+Layout: `public/index.php` (entry) · `src/App.php` (container, routes, JSON error handler) · `src/Auth/TokenService.php` ·
+`src/Http/{Controller,Middleware}` · `src/Content/ContentRepository.php` · `db/schema.sql`.
+
+`src/Sync/`: `SyncValidator` (field-path errors), `SyncService` (push/pull rules), `GlucoseSlot`. `src/Crypto/Cipher.php`: libsodium field encryption (`v1:` prefix).
+
+Admin panel (`/admin`, `src/Admin/`, `templates/`): DB-backed sessions (HttpOnly, SameSite=Strict, id rotated at login), CSRF token on every POST (form field or `X-CSRF-Token` header that htmx sends), CSP with no inline script or CDN, login lockout + rate limit.
+Users: filter/search via htmx, create participant (generated username + PIN shown once) or staff (email + 12+ char password), edit, activate/deactivate (revokes API tokens), unlock, reset PIN. Admins cannot deactivate or demote themselves. Researchers can log in but cannot manage users.
+Set `COOKIE_SECURE=true` behind TLS termination.

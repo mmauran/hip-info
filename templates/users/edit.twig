@@ -1,0 +1,55 @@
+{% extends 'base.twig' %}
+{% block title %}Edit {{ u.name }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Edit user</h1>
+<div class="card shadow-sm"><div class="card-body" style="max-width:36rem">
+<form method="post" action="/admin/users/{{ u.id }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="mb-3">
+    <label class="form-label" for="name">Name</label>
+    <input class="form-control{{ errors.name is defined ? ' is-invalid' }}" id="name" name="name" value="{{ old.name ?? u.name }}" required>
+    {% if errors.name is defined %}<div class="invalid-feedback">{{ errors.name }}</div>{% endif %}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">{{ u.username ? 'Username' : 'Email' }}</label>
+    <input class="form-control font-monospace" value="{{ u.username ?? u.email }}" disabled>
+  </div>
+  {% if u.role != 'user' %}
+    <div class="mb-3">
+      <label class="form-label" for="role">Role</label>
+      <select class="form-select{{ errors.role is defined ? ' is-invalid' }}" id="role" name="role"{{ self ? ' disabled' }}>
+        <option value="admin"{{ u.role == 'admin' ? ' selected' }}>Administrator</option>
+        <option value="researcher"{{ u.role == 'researcher' ? ' selected' }}>Researcher</option>
+      </select>
+      {% if self %}<div class="form-text">You cannot change your own role.</div>{% endif %}
+      {% if errors.role is defined %}<div class="invalid-feedback">{{ errors.role }}</div>{% endif %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="password">New password <span class="text-body-secondary">(optional)</span></label>
+      <input type="password" class="form-control{{ errors.password is defined ? ' is-invalid' }}" id="password" name="password" autocomplete="new-password">
+      <div class="form-text">At least 12 characters. Leave empty to keep the current one.</div>
+      {% if errors.password is defined %}<div class="invalid-feedback">{{ errors.password }}</div>{% endif %}
+    </div>
+  {% endif %}
+  <div class="form-check form-switch mb-4">
+    <input type="hidden" name="is_active" value="{{ self ? '1' : '0' }}">
+    <input class="form-check-input{{ errors.is_active is defined ? ' is-invalid' }}" type="checkbox" role="switch" id="is_active" name="is_active" value="1"{{ u.active ? ' checked' }}{{ self ? ' disabled' }}>
+    <label class="form-check-label" for="is_active">Active</label>
+    {% if self %}<div class="form-text">You cannot deactivate your own account.</div>{% endif %}
+    {% if errors.is_active is defined %}<div class="invalid-feedback d-block">{{ errors.is_active }}</div>{% endif %}
+  </div>
+  <button class="btn btn-primary" type="submit">Save</button>
+  <a class="btn btn-link" href="/admin/users">Cancel</a>
+</form>
+
+{% if u.role == 'user' %}
+  <hr class="my-4">
+  <h2 class="h6">Forgotten PIN</h2>
+  <p class="small text-body-secondary">Sets a new random PIN, logs the participant out of the app and clears any lock.</p>
+  <form method="post" action="/admin/users/{{ u.id }}/reset-pin" hx-boost="true" hx-confirm="Reset the PIN for {{ u.name }}?">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <button class="btn btn-outline-danger btn-sm" type="submit">Reset PIN</button>
+  </form>
+{% endif %}
+</div></div>
+{% endblock %}
