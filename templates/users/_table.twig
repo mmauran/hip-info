@@ -16,8 +16,8 @@
     <span class="small text-body-secondary">{{ total }} users · page {{ page }} of {{ pages }}</span>
     <div class="btn-group">
       {% set qs = {'q': filters.q, 'role': filters.role, 'status': filters.status} %}
-      <a class="btn btn-outline-secondary btn-sm{{ page <= 1 ? ' disabled' }}" href="/admin/users?{{ qs|merge({'page': page - 1})|url_encode }}">Previous</a>
-      <a class="btn btn-outline-secondary btn-sm{{ page >= pages ? ' disabled' }}" href="/admin/users?{{ qs|merge({'page': page + 1})|url_encode }}">Next</a>
+      <a class="btn btn-outline-secondary btn-sm{{ page <= 1 ? ' disabled' }}" href="{{ base }}/admin/users?{{ qs|merge({'page': page - 1})|url_encode }}">Previous</a>
+      <a class="btn btn-outline-secondary btn-sm{{ page >= pages ? ' disabled' }}" href="{{ base }}/admin/users?{{ qs|merge({'page': page + 1})|url_encode }}">Next</a>
     </div>
   </div>
   {% endif %}

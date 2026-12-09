@@ -3,11 +3,11 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0">Users</h1>
-  <a href="/admin/users/new" class="btn btn-primary">Add user</a>
+  <a href="{{ base }}/admin/users/new" class="btn btn-primary">Add user</a>
 </div>
 
-<form class="card card-body shadow-sm mb-3" action="/admin/users" method="get"
-      hx-get="/admin/users" hx-target="#users-table" hx-push-url="true"
+<form class="card card-body shadow-sm mb-3" action="{{ base }}/admin/users" method="get"
+      hx-get="{{ base }}/admin/users" hx-target="#users-table" hx-push-url="true"
       hx-trigger="change, input delay:300ms from:#q, submit">
   <div class="row g-2">
     <div class="col-12 col-md-5">

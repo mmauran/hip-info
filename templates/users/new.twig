@@ -3,11 +3,11 @@
 {% block content %}
 <h1 class="h3 mb-3">Add user</h1>
 <ul class="nav nav-tabs mb-3">
-  <li class="nav-item"><a class="nav-link{{ type == 'app' ? ' active' }}" href="/admin/users/new">Participant (app)</a></li>
-  <li class="nav-item"><a class="nav-link{{ type == 'staff' ? ' active' }}" href="/admin/users/new?type=staff">Staff (admin / researcher)</a></li>
+  <li class="nav-item"><a class="nav-link{{ type == 'app' ? ' active' }}" href="{{ base }}/admin/users/new">Participant (app)</a></li>
+  <li class="nav-item"><a class="nav-link{{ type == 'staff' ? ' active' }}" href="{{ base }}/admin/users/new?type=staff">Staff (admin / researcher)</a></li>
 </ul>
 <div class="card shadow-sm"><div class="card-body" style="max-width:36rem">
-<form method="post" action="/admin/users" novalidate>
+<form method="post" action="{{ base }}/admin/users" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
   <input type="hidden" name="type" value="{{ type }}">
   <div class="mb-3">
@@ -40,7 +40,7 @@
     </div>
   {% endif %}
   <button class="btn btn-primary" type="submit">{{ type == 'app' ? 'Generate credentials' : 'Create account' }}</button>
-  <a class="btn btn-link" href="/admin/users">Cancel</a>
+  <a class="btn btn-link" href="{{ base }}/admin/users">Cancel</a>
 </form>
 </div></div>
 {% endblock %}

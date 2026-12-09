@@ -10,7 +10,15 @@ use Twig\Environment;
 
 final class View
 {
+    /** URL prefix when the app is mounted below the domain root, e.g. "/hip-info" (set once by App::create). */
+    public static string $basePath = '';
+
     public function __construct(private Environment $twig) {}
+
+    public static function url(string $path): string
+    {
+        return self::$basePath . $path;
+    }
 
     public function render(Request $request, string $template, array $ctx = [], int $status = 200, ?Response $response = null): Response
     {
@@ -30,6 +38,6 @@ final class View
 
     public static function redirect(string $to, int $status = 303): Response
     {
-        return (new SlimResponse($status))->withHeader('Location', $to);
+        return (new SlimResponse($status))->withHeader('Location', self::url($to));
     }
 }

@@ -14,6 +14,7 @@ use Hip\Admin\RequireAdmin;
 use Hip\Admin\SecurityHeaders;
 use Hip\Admin\SessionMiddleware;
 use Hip\Admin\UsersController;
+use Hip\Admin\View;
 use Hip\Crypto\Cipher;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -39,6 +40,11 @@ final class App
     /** @param array<string,string> $env  normally $_ENV; injectable so tests can point at another DB */
     public static function create(array $env, string $varDir): SlimApp
     {
+        // Optional mount point, e.g. APP_BASE_PATH=/hip-info when served at https://host/hip-info/. Empty = domain root.
+        $base = trim($env['APP_BASE_PATH'] ?? '', " \t\n\r/");
+        $base = $base === '' ? '' : '/' . $base;
+        View::$basePath = $base;
+
         $builder = new ContainerBuilder();
         $builder->addDefinitions([
             PDO::class => fn () => new PDO($env['DB_DSN'], $env['DB_USER'] ?? null, $env['DB_PASS'] ?? null, [
@@ -63,16 +69,22 @@ final class App
                 new CacheStorage(new FilesystemAdapter('ratelimit-admin', 0, $varDir)),
             ),
             'ratelimit.adminlogin' => fn ($c) => new RateLimit($c->get('limiter.adminlogin')),
-            Environment::class => fn () => new Environment(new FilesystemLoader(__DIR__ . '/../templates'), [
-                'autoescape' => 'html',
-                'cache' => ($env['APP_ENV'] ?? 'production') === 'production' ? $varDir . '/twig' : false,
-                'strict_variables' => ($env['APP_ENV'] ?? 'production') !== 'production',
-            ]),
-            SessionMiddleware::class => fn ($c) => new SessionMiddleware($c->get(PDO::class), ($env['COOKIE_SECURE'] ?? '') === 'true'),
+            Environment::class => function () use ($env, $varDir, $base) {
+                $twig = new Environment(new FilesystemLoader(__DIR__ . '/../templates'), [
+                    'autoescape' => 'html',
+                    'cache' => ($env['APP_ENV'] ?? 'production') === 'production' ? $varDir . '/twig' : false,
+                    'strict_variables' => ($env['APP_ENV'] ?? 'production') !== 'production',
+                ]);
+                $twig->addGlobal('base', $base);
+
+                return $twig;
+            },
+            SessionMiddleware::class => fn ($c) => new SessionMiddleware($c->get(PDO::class), ($env['COOKIE_SECURE'] ?? '') === 'true', $base),
             Cipher::class => fn () => Cipher::fromBase64($env['APP_KEY'] ?? ''),
         ]);
 
         $app = AppFactory::createFromContainer($builder->build());
+        $base !== '' && $app->setBasePath($base);
         $app->addBodyParsingMiddleware(); // JSON body -> getParsedBody()
         $app->addRoutingMiddleware();
 

@@ -1,0 +1,8 @@
+# Front controller: send everything that is not a real file to index.php.
+# Works when this directory is served at /hip-info/ (Alias or subfolder). See README "Apache".
+RewriteEngine On
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]

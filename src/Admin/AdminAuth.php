@@ -29,7 +29,7 @@ final class AdminAuth implements MiddlewareInterface
             $session->destroy();
 
             return $this->isHtmx($request)
-                ? View::redirect('/admin/login', 200)->withHeader('HX-Redirect', '/admin/login')
+                ? View::redirect('/admin/login', 200)->withHeader('HX-Redirect', View::url('/admin/login'))
                 : View::redirect('/admin/login');
         }
 

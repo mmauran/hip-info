@@ -3,7 +3,7 @@
 {% block content %}
 <h1 class="h3 mb-3">Edit user</h1>
 <div class="card shadow-sm"><div class="card-body" style="max-width:36rem">
-<form method="post" action="/admin/users/{{ u.id }}" novalidate>
+<form method="post" action="{{ base }}/admin/users/{{ u.id }}" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
   <div class="mb-3">
     <label class="form-label" for="name">Name</label>
@@ -39,14 +39,14 @@
     {% if errors.is_active is defined %}<div class="invalid-feedback d-block">{{ errors.is_active }}</div>{% endif %}
   </div>
   <button class="btn btn-primary" type="submit">Save</button>
-  <a class="btn btn-link" href="/admin/users">Cancel</a>
+  <a class="btn btn-link" href="{{ base }}/admin/users">Cancel</a>
 </form>
 
 {% if u.role == 'user' %}
   <hr class="my-4">
   <h2 class="h6">Forgotten PIN</h2>
   <p class="small text-body-secondary">Sets a new random PIN, logs the participant out of the app and clears any lock.</p>
-  <form method="post" action="/admin/users/{{ u.id }}/reset-pin" hx-boost="true" hx-confirm="Reset the PIN for {{ u.name }}?">
+  <form method="post" action="{{ base }}/admin/users/{{ u.id }}/reset-pin" hx-boost="true" hx-confirm="Reset the PIN for {{ u.name }}?">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <button class="btn btn-outline-danger btn-sm" type="submit">Reset PIN</button>
   </form>

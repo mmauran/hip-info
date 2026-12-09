@@ -7,7 +7,7 @@
     <div class="card shadow-sm">
       <div class="card-body p-4">
         {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-        <form method="post" action="/admin/login" novalidate>
+        <form method="post" action="{{ base }}/admin/login" novalidate>
           <input type="hidden" name="csrf_token" value="{{ csrf }}">
           <div class="mb-3">
             <label for="email" class="form-label">Email</label>

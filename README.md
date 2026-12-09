@@ -20,3 +20,20 @@ Layout: `public/index.php` (entry) · `src/App.php` (container, routes, JSON err
 Admin panel (`/admin`, `src/Admin/`, `templates/`): DB-backed sessions (HttpOnly, SameSite=Strict, id rotated at login), CSRF token on every POST (form field or `X-CSRF-Token` header that htmx sends), CSP with no inline script or CDN, login lockout + rate limit.
 Users: filter/search via htmx, create participant (generated username + PIN shown once) or staff (email + 12+ char password), edit, activate/deactivate (revokes API tokens), unlock, reset PIN. Admins cannot deactivate or demote themselves. Researchers can log in but cannot manage users.
 Set `COOKIE_SECURE=true` behind TLS termination.
+
+## Serving under a sub-path (Apache)
+
+To serve at `https://apps.infoshipco.com/hip-info/` (admin at `/hip-info/admin`, API at `/hip-info/api/v1/`):
+
+1. Set `APP_BASE_PATH=/hip-info` and `COOKIE_SECURE=true` in `.env` (leave `APP_BASE_PATH` empty to serve at the domain root).
+2. Map the URL to the `public/` directory, with `mod_rewrite` enabled and `.htaccess` honoured:
+
+       Alias /hip-info /var/www/hip-info-slim/public
+       <Directory /var/www/hip-info-slim/public>
+           AllowOverride All
+           Require all granted
+       </Directory>
+
+   `public/.htaccess` sends every non-file request to `index.php`. If you cannot use `AllowOverride`, put its rules in the `<Directory>` block and add `RewriteBase /hip-info/`.
+3. Keep everything outside `public/` (`.env`, `src/`, `vendor/`, `var/`, `db/`) out of the web root. Make `var/` writable by the web user.
+4. Build the Android release with `-Phipinfo.releaseApiBaseUrl=https://apps.infoshipco.com/hip-info/api/v1/`.

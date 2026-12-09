@@ -19,7 +19,7 @@ final class SessionMiddleware implements MiddlewareInterface
     private const IDLE_SECONDS = 2 * 3600;
     private const ABSOLUTE_SECONDS = 12 * 3600;
 
-    public function __construct(private PDO $db, private bool $forceSecure = false) {}
+    public function __construct(private PDO $db, private bool $forceSecure = false, private string $basePath = '') {}
 
     public function process(Request $request, Handler $handler): Response
     {
@@ -95,7 +95,7 @@ final class SessionMiddleware implements MiddlewareInterface
 
     private function cookieHeader(string $value, int $expires, bool $secure): string
     {
-        return self::COOKIE . '=' . $value . '; Path=/admin; HttpOnly; SameSite=Strict'
+        return self::COOKIE . '=' . $value . '; Path=' . $this->basePath . '/admin; HttpOnly; SameSite=Strict'
             . ($secure ? '; Secure' : '') . ($expires === 0 && $value === '' ? '; Max-Age=0' : '');
     }
 }
