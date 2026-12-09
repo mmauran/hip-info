@@ -29,7 +29,7 @@ abstract class ApiTestCase extends TestCase
             $this->db->exec($sql);
         }
         $this->db->exec('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['api_tokens', 'users', 'topics', 'faqs', 'app_messages', 'sugar_targets', 'profiles', 'weight_entries', 'sugar_readings', 'sessions'] as $t) {
+        foreach (['api_tokens', 'users', 'topics', 'faqs', 'app_messages', 'sugar_targets', 'profiles', 'weight_entries', 'sugar_readings', 'sessions', 'audit_log'] as $t) {
             $this->db->exec("TRUNCATE $t");
         }
         $this->db->exec('SET FOREIGN_KEY_CHECKS=1');

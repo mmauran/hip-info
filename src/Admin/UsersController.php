@@ -14,7 +14,13 @@ final class UsersController
     private const PER_PAGE = 25;
     private const MIN_PASSWORD = 12;
 
-    public function __construct(private PDO $db, private View $view, private TokenService $tokens) {}
+    public function __construct(private PDO $db, private View $view, private TokenService $tokens, private Audit $audit) {}
+
+    /** @param int|string $target a user id, or a short label such as "participant 123456" */
+    private function log(Request $request, string $action, int|string $target): void
+    {
+        $this->audit->record((int) $request->getAttribute('staff')['id'], $action, is_int($target) ? 'user_id=' . $target : $target);
+    }
 
     public function index(Request $request, Response $response): Response
     {
@@ -79,6 +85,8 @@ final class UsersController
             $this->db->prepare("INSERT INTO users (name, username, password, role) VALUES (?, ?, ?, 'user')")
                 ->execute([$name, $username, password_hash($pin, PASSWORD_ARGON2ID)]);
 
+            $this->log($request, 'user.create', 'participant ' . $username);
+
             return $this->view->render($request, 'users/credentials.twig', ['name' => $name, 'username' => $username, 'pin' => $pin, 'what' => 'created']);
         }
 
@@ -94,6 +102,7 @@ final class UsersController
         }
         $this->db->prepare('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)')
             ->execute([$name, $email, password_hash($password, PASSWORD_ARGON2ID), $role]);
+        $this->log($request, 'user.create', 'staff user_id=' . $this->db->lastInsertId());
         $request->getAttribute('session')->flash('success', "Staff account created for $email.");
 
         return View::redirect('/admin/users');
@@ -137,6 +146,7 @@ final class UsersController
         if (!$active || ($isStaff && $password !== '')) {
             $this->tokens->revokeAllFor((int) $u['id']);
         }
+        $this->log($request, 'user.update', (int) $u['id']);
         $request->getAttribute('session')->flash('success', 'Changes saved.');
 
         return View::redirect('/admin/users');
@@ -157,6 +167,7 @@ final class UsersController
         if ($new === 0) {
             $this->tokens->revokeAllFor((int) $u['id']); // withdrawn participants lose access at once
         }
+        $this->log($request, $new === 1 ? 'user.activate' : 'user.deactivate', (int) $u['id']);
 
         return $this->view->render($request, 'users/_row.twig', ['u' => $this->present($this->find((int) $u['id']))]);
     }
@@ -168,6 +179,7 @@ final class UsersController
             return $this->notFound($request);
         }
         $this->db->prepare('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?')->execute([$u['id']]);
+        $this->log($request, 'user.unlock', (int) $u['id']);
 
         return $this->view->render($request, 'users/_row.twig', ['u' => $this->present($this->find((int) $u['id']))]);
     }
@@ -183,6 +195,7 @@ final class UsersController
         $this->db->prepare('UPDATE users SET password = ?, failed_logins = 0, locked_until = NULL WHERE id = ?')
             ->execute([password_hash($pin, PASSWORD_ARGON2ID), $u['id']]);
         $this->tokens->revokeAllFor((int) $u['id']);
+        $this->log($request, 'user.reset_pin', (int) $u['id']);
 
         return $this->view->render($request, 'users/credentials.twig', ['name' => $u['name'], 'username' => $u['username'], 'pin' => $pin, 'what' => 'reset']);
     }

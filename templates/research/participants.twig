@@ -1,0 +1,41 @@
+{% extends 'base.twig' %}
+{% block title %}Participants{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Participants</h1>
+<form class="card card-body shadow-sm mb-3" method="get" action="{{ base }}/admin/participants">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-6"><label class="form-label small mb-1" for="q">Username</label>
+      <input type="search" class="form-control font-monospace" id="q" name="q" value="{{ q }}" placeholder="e.g. 123456" autocomplete="off"></div>
+    <div class="col-12 col-md-2"><button class="btn btn-secondary w-100" type="submit">Search</button></div>
+  </div>
+</form>
+<div class="card shadow-sm"><div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Username</th><th>Status</th><th class="text-end">Readings</th><th class="text-end">Weights</th><th>Last reading (UTC)</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="font-monospace">{{ r.username }}</td>
+        <td>{% if r.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Withdrawn</span>{% endif %}</td>
+        <td class="text-end">{{ r.readings }}</td>
+        <td class="text-end">{{ r.weights }}</td>
+        <td>{{ r.last_reading ?? '—' }}</td>
+        <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="{{ base }}/admin/participants/{{ r.id }}">View data</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-center text-body-secondary py-4">No participants found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if pages > 1 %}
+  <div class="card-footer d-flex justify-content-between align-items-center">
+    <span class="small text-body-secondary">{{ total }} participants · page {{ page }} of {{ pages }}</span>
+    <div class="btn-group">
+      <a class="btn btn-outline-secondary btn-sm{{ page <= 1 ? ' disabled' }}" href="{{ base }}/admin/participants?{{ {'q': q, 'page': page - 1}|url_encode }}">Previous</a>
+      <a class="btn btn-outline-secondary btn-sm{{ page >= pages ? ' disabled' }}" href="{{ base }}/admin/participants?{{ {'q': q, 'page': page + 1}|url_encode }}">Next</a>
+    </div>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

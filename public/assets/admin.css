@@ -1,2 +1,29 @@
 /* Small additions on top of Bootstrap; no build step. */
 .htmx-request.btn, .htmx-request .btn { opacity: .6; pointer-events: none; }
+
+/* Dashboard charts (server-rendered SVG). Marks wear the colour; text wears the text tokens. */
+.viz-root {
+  --viz-surface: #ffffff; --viz-text: #191919; --viz-text-2: #666666; --viz-grid: #e4e4e4;
+  --viz-bar: #257de0;
+  --viz-within: #0aac23; --viz-above: #fbb315; --viz-below: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-bs-theme="light"])) .viz-root {
+    --viz-surface: #191919; --viz-text: #efefef; --viz-text-2: #9c9c9c; --viz-grid: #333333; --viz-bar: #338ced;
+  }
+}
+[data-bs-theme="dark"] .viz-root { --viz-surface: #191919; --viz-text: #efefef; --viz-text-2: #9c9c9c; --viz-grid: #333333; --viz-bar: #338ced; }
+.viz { width: 100%; height: auto; display: block; overflow: visible; font-family: inherit; }
+.viz-grid { stroke: var(--viz-grid); stroke-width: 1; }
+.viz-tick, .viz-sub { fill: var(--viz-text-2); font-size: 11px; }
+.viz-label, .viz-value { fill: var(--viz-text); font-size: 13px; }
+.viz-value { font-weight: 600; }
+.viz-bar { fill: var(--viz-bar); }
+.viz-bar:hover, .viz rect:hover { opacity: .85; }
+.viz-within { fill: var(--viz-within); } .viz-above { fill: var(--viz-above); } .viz-below { fill: var(--viz-below); }
+.viz-on-within, .viz-on-above { fill: #191919; font-size: 12px; font-weight: 600; }
+.viz-on-below { fill: #ffffff; font-size: 12px; font-weight: 600; }
+.viz-legend { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .875rem; }
+.viz-key { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; margin-right: .4rem; vertical-align: -1px; }
+.viz-key.within { background: var(--viz-within); } .viz-key.above { background: var(--viz-above); } .viz-key.below { background: var(--viz-below); }
+.stat-value { font-size: 2rem; font-weight: 600; line-height: 1.1; }

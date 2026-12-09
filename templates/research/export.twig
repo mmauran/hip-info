@@ -1,0 +1,47 @@
+{% extends 'base.twig' %}
+{% block title %}Export data{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Export data</h1>
+<p class="text-body-secondary">CSV files open directly in Excel. Participants appear by their 6-digit username only; names are never included. Deleted entries are left out. Every download is recorded in the activity log.</p>
+<form class="card card-body shadow-sm mb-4" method="get" action="{{ base }}/admin/export" novalidate>
+  <div class="row g-3">
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="from">From (UTC date)</label>
+      <input class="form-control{{ errors.from is defined ? ' is-invalid' }}" id="from" name="from" type="date" value="{{ f.from }}">
+      {% if errors.from is defined %}<div class="invalid-feedback">{{ errors.from }}</div>{% endif %}
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="to">To (UTC date, inclusive)</label>
+      <input class="form-control{{ errors.to is defined ? ' is-invalid' }}" id="to" name="to" type="date" value="{{ f.to }}">
+      {% if errors.to is defined %}<div class="invalid-feedback">{{ errors.to }}</div>{% endif %}
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label" for="participant">Participant <span class="text-body-secondary">(optional)</span></label>
+      <input class="form-control font-monospace{{ errors.participant is defined ? ' is-invalid' }}" id="participant" name="participant" value="{{ f.participant }}" inputmode="numeric" maxlength="6" placeholder="All participants">
+      {% if errors.participant is defined %}<div class="invalid-feedback">{{ errors.participant }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-3 mt-3">
+    <button class="btn btn-secondary" type="submit">Apply filters</button>
+    <span class="form-text m-0">Dates filter the time of the measurement. They do not apply to the participant summary.</span>
+  </div>
+</form>
+
+{% set qs = {'from': f.from, 'to': f.to, 'participant': f.participant}|filter(v => v != '') %}
+<div class="row g-3">
+  {% for k in [
+      {'kind': 'readings', 'title': 'Blood sugar readings', 'text': 'One row per reading: slot, value and unit as entered, below / within / above target, UTC and local time.'},
+      {'kind': 'weights', 'title': 'Weights', 'text': 'One row per weight entry, with the pre-pregnancy weight and the weight gain (current minus pre-pregnancy).'},
+      {'kind': 'participants', 'title': 'Participant summary', 'text': 'One row per participant: enrolment, height, pre-pregnancy weight, BMI and category, record counts.'}
+  ] %}
+    <div class="col-12 col-md-4">
+      <div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column">
+        <h2 class="h5">{{ k.title }}</h2>
+        <p class="text-body-secondary flex-grow-1">{{ k.text }}</p>
+        <a class="btn btn-primary" href="{{ base }}/admin/export/{{ k.kind }}.csv{{ qs ? '?' ~ qs|url_encode }}">Download CSV</a>
+      </div></div>
+    </div>
+  {% endfor %}
+</div>
+<p class="small text-body-secondary mt-3">The download buttons use the filters above once applied.</p>
+{% endblock %}

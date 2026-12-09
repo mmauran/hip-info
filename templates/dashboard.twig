@@ -1,8 +1,64 @@
 {% extends 'base.twig' %}
-{% block title %}Welcome{% endblock %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Welcome, {{ staff.name }}</h1>
-<div class="card shadow-sm"><div class="card-body">
-  <p class="mb-0">Research data export (Excel / CSV) will appear here. Nothing else is available to researchers.</p>
+<div class="viz-root">
+<h1 class="h3 mb-1">Welcome, {{ staff.name }}</h1>
+<p class="text-body-secondary">A summary of the study so far. Only totals are shown here; individual records are under Participants.</p>
+
+<div class="row g-3 mb-4">
+  {% set tiles = [
+    {'label': 'Participants', 'value': s.active_participants, 'note': 'active of ' ~ s.participants ~ ' enrolled'},
+    {'label': 'Recording this week', 'value': s.recording_recently, 'note': 'participants with a reading in the last 7 days'},
+    {'label': 'Blood sugar readings', 'value': s.readings|number_format, 'note': s.readings_30d|number_format ~ ' in the last 30 days'},
+    {'label': 'Readings within target', 'value': s.within_pct is null ? '—' : s.within_pct ~ '%', 'note': s.weights|number_format ~ ' weights logged'},
+  ] %}
+  {% for t in tiles %}
+    <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
+      <div class="small text-body-secondary">{{ t.label }}</div>
+      <div class="stat-value">{{ t.value }}</div>
+      <div class="small text-body-secondary">{{ t.note }}</div>
+    </div></div></div>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h2 class="h5 mb-0">Readings per day</h2>
+  <p class="small text-body-secondary">Blood sugar readings entered by all participants, last 30 days (UTC dates).</p>
+  {{ chart_columns(s.days, 'Readings per day', 'readings') }}
+  <details class="mt-2"><summary class="small">View as table</summary>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Date</th><th class="text-end">Readings</th></tr></thead><tbody>
+      {% for d in s.days|reverse %}<tr><td>{{ d.label }}</td><td class="text-end">{{ d.count }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
 </div></div>
+
+<div class="row g-4">
+  <div class="col-12 col-xl-7"><div class="card shadow-sm h-100"><div class="card-body">
+    <h2 class="h5 mb-0">Readings against target</h2>
+    <p class="small text-body-secondary">Share of readings within, above and below the target range, all time. Only readings with a target (fasting and after meals) are counted.</p>
+    <div class="viz-legend mb-2" aria-hidden="true">
+      <span><span class="viz-key within"></span>✓ Within target</span>
+      <span><span class="viz-key above"></span>▲ Above target</span>
+      <span><span class="viz-key below"></span>▼ Below target</span>
+    </div>
+    {{ chart_status(s.status) }}
+    <details class="mt-2"><summary class="small">View as table</summary>
+      <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>When</th><th class="text-end">Within</th><th class="text-end">Above</th><th class="text-end">Below</th></tr></thead><tbody>
+        {% for r in s.status %}<tr><td>{{ r.label }}</td><td class="text-end">{{ r.within }}</td><td class="text-end">{{ r.above }}</td><td class="text-end">{{ r.below }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </details>
+  </div></div></div>
+  <div class="col-12 col-xl-5"><div class="card shadow-sm h-100"><div class="card-body">
+    <h2 class="h5 mb-0">Pre-pregnancy BMI</h2>
+    <p class="small text-body-secondary">Participants by BMI category, from the height and weight they entered.</p>
+    {{ chart_bars(s.bmi, 'Participants by pre-pregnancy BMI category') }}
+  </div></div></div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mt-4">
+  <a class="btn btn-primary" href="{{ base }}/admin/participants">Participants</a>
+  <a class="btn btn-outline-primary" href="{{ base }}/admin/export">Export data</a>
+  {% if staff.role == 'admin' %}<a class="btn btn-outline-secondary" href="{{ base }}/admin/users">Manage users</a>{% endif %}
+</div>
+</div>
 {% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'base.twig' %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Activity log</h1>
+<p class="text-body-secondary">The latest 200 actions by staff: data exports, views of participant data, and changes to users and content. Times are UTC.</p>
+<div class="card shadow-sm"><div class="table-responsive">
+  <table class="table table-sm table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>When (UTC)</th><th>Staff</th><th>Action</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for e in entries %}
+      <tr><td class="text-nowrap">{{ e.created_at }}</td><td>{{ e.staff_name ?? 'removed account' }}</td><td class="font-monospace">{{ e.action }}</td><td class="text-body-secondary">{{ e.detail }}</td></tr>
+    {% else %}
+      <tr><td colspan="4" class="text-center text-body-secondary py-4">Nothing recorded yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

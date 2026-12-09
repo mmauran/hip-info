@@ -9,6 +9,10 @@ use Hip\Content\ContentRepository;
 use Hip\Http\Controller\AuthController;
 use Hip\Admin\AdminAuth;
 use Hip\Admin\AdminAuthController;
+use Hip\Admin\Audit;
+use Hip\Admin\AuditController;
+use Hip\Admin\ResearchController;
+use Hip\Admin\ContentAdminController;
 use Hip\Admin\CsrfMiddleware;
 use Hip\Admin\RequireAdmin;
 use Hip\Admin\SecurityHeaders;
@@ -16,6 +20,7 @@ use Hip\Admin\SessionMiddleware;
 use Hip\Admin\UsersController;
 use Hip\Admin\View;
 use Hip\Crypto\Cipher;
+use Hip\Research\ChartSvg;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Hip\Http\Controller\ContentController;
@@ -53,6 +58,7 @@ final class App
                 PDO::ATTR_EMULATE_PREPARES => false,
             ]),
             'locales' => explode(',', $env['LOCALES'] ?? 'en'),
+            ContentAdminController::class => fn ($c) => new ContentAdminController($c->get(PDO::class), $c->get(View::class), $c->get('locales'), $c->get(Audit::class)),
             ContentController::class => fn ($c) => new ContentController($c->get(ContentRepository::class), $c->get('locales')),
             'limiter.login' => fn () => new RateLimiterFactory(
                 ['id' => 'login', 'policy' => 'fixed_window', 'limit' => 10, 'interval' => '1 minute'],
@@ -76,6 +82,10 @@ final class App
                     'strict_variables' => ($env['APP_ENV'] ?? 'production') !== 'production',
                 ]);
                 $twig->addGlobal('base', $base);
+                // Chart SVG is built (and escaped) by ChartSvg, so it may be printed unescaped.
+                $twig->addFunction(new \Twig\TwigFunction('chart_columns', ChartSvg::columns(...), ['is_safe' => ['html']]));
+                $twig->addFunction(new \Twig\TwigFunction('chart_status', ChartSvg::status(...), ['is_safe' => ['html']]));
+                $twig->addFunction(new \Twig\TwigFunction('chart_bars', ChartSvg::bars(...), ['is_safe' => ['html']]));
 
                 return $twig;
             },
@@ -117,6 +127,25 @@ final class App
                     $u->post('/{id:[0-9]+}/toggle', [UsersController::class, 'toggle']);
                     $u->post('/{id:[0-9]+}/unlock', [UsersController::class, 'unlock']);
                     $u->post('/{id:[0-9]+}/reset-pin', [UsersController::class, 'resetPin']);
+                })->add(RequireAdmin::class);
+
+                // Administrators and researchers: pseudonymised participant data and CSV exports.
+                $a->get('/participants', [ResearchController::class, 'participants']);
+                $a->get('/participants/{id:[0-9]+}', [ResearchController::class, 'participant']);
+                $a->get('/export', [ResearchController::class, 'exportPage']);
+                $a->get('/export/{kind:participants|readings|weights}.csv', [ResearchController::class, 'download']);
+
+                $a->get('/audit', [AuditController::class, 'index'])->add(RequireAdmin::class);
+
+                $a->group('/content', function (RouteCollectorProxy $c) {
+                    $t = '{type:topics|faqs|messages|sugar-targets}';
+                    $c->get('', [ContentAdminController::class, 'home']);
+                    $c->get("/$t", [ContentAdminController::class, 'index']);
+                    $c->get("/$t/new", [ContentAdminController::class, 'newForm']);
+                    $c->post("/$t", [ContentAdminController::class, 'save']);
+                    $c->get("/$t/{id:[0-9]+}/edit", [ContentAdminController::class, 'editForm']);
+                    $c->post("/$t/{id:[0-9]+}", [ContentAdminController::class, 'save']);
+                    $c->post("/$t/{id:[0-9]+}/delete", [ContentAdminController::class, 'delete']);
                 })->add(RequireAdmin::class);
             })->add(AdminAuth::class);
         })->add(CsrfMiddleware::class)->add(SessionMiddleware::class)->add(SecurityHeaders::class);

@@ -1,0 +1,18 @@
+{% extends 'base.twig' %}
+{% block title %}Content{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">App content</h1>
+<p class="text-body-secondary">Changes appear in the app the next time it syncs. No app update is needed.</p>
+<div class="row g-3">
+  {% for c in cards %}
+    <div class="col-12 col-md-6">
+      <a class="card h-100 shadow-sm text-decoration-none" href="{{ base }}/admin/content/{{ c.slug }}">
+        <div class="card-body">
+          <h2 class="h5 card-title text-body">{{ c.title }} <span class="badge text-bg-secondary align-middle">{{ c.count }}</span></h2>
+          <p class="card-text text-body-secondary mb-0">{{ c.blurb }}</p>
+        </div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

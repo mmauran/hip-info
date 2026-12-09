@@ -118,3 +118,14 @@ CREATE TABLE IF NOT EXISTS sessions (
   last_active DATETIME NOT NULL,
   INDEX (last_active)
 ) ENGINE=InnoDB;
+
+-- Admin-panel activity: exports, views of participant data, content and user changes. No health values or names.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NULL,
+  action VARCHAR(64) NOT NULL,
+  detail VARCHAR(500) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL,
+  INDEX (created_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;

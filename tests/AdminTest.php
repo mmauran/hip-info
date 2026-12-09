@@ -105,7 +105,8 @@ final class AdminTest extends ApiTestCase
         $this->assertNotSame($before, $this->cookies['hip_admin'], 'session id must change at login');
 
         $home = $this->call('GET', '/admin');
-        $this->assertSame('/admin/users', $home->getHeaderLine('Location'));
+        $this->assertSame(200, $home->getStatusCode(), 'administrators now land on the dashboard');
+        $this->assertStringContainsString('Welcome, Ann Admin', (string) $home->getBody());
         $this->assertStringContainsString('Ann Admin', $this->adminPage('/admin/users'));
     }
 

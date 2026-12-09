@@ -4,12 +4,13 @@ declare(strict_types=1);
 namespace Hip\Admin;
 
 use Hip\Auth\LoginService;
+use Hip\Research\DashboardStats;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
 final class AdminAuthController
 {
-    public function __construct(private View $view, private LoginService $login) {}
+    public function __construct(private View $view, private LoginService $login, private DashboardStats $stats) {}
 
     public function form(Request $request, Response $response): Response
     {
@@ -46,10 +47,6 @@ final class AdminAuthController
 
     public function home(Request $request, Response $response): Response
     {
-        if ($request->getAttribute('staff')['role'] === 'admin') {
-            return View::redirect('/admin/users');
-        }
-
-        return $this->view->render($request, 'dashboard.twig');
+        return $this->view->render($request, 'dashboard.twig', ['s' => $this->stats->compute(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))]);
     }
 }

@@ -1,0 +1,399 @@
+{
+  "topics": [
+    {
+      "key": "what-is-hip",
+      "title": {
+        "en": "What is Hyperglycaemia in Pregnancy?"
+      },
+      "body": {
+        "en": "Hyperglycaemia in pregnancy (HIP) means having higher than normal blood glucose (sugar) levels during pregnancy.\n\nIt may include:\n\n- Diabetes that existed before pregnancy\n- Diabetes first diagnosed during pregnancy\n- Gestational diabetes mellitus (GDM)\n\nHigh blood glucose during pregnancy can affect both the mother and baby. Therefore, early detection and good blood glucose control are important."
+      },
+      "sort_order": 1
+    },
+    {
+      "key": "screening-and-diagnosis",
+      "title": {
+        "en": "Screening and Diagnosis"
+      },
+      "body": {
+        "en": "### Why is screening important?\n\nGestational diabetes may not cause noticeable symptoms. Therefore, testing during pregnancy is important even if you feel well.\n\n### When is screening done?\n\nAccording to the Sri Lankan national guideline:\n\n- At the first antenatal visit: Pregnant women should be screened for diabetes as early as possible, preferably before 12 weeks.\n- If diabetes is not detected at the first visit, screening for gestational diabetes should be repeated at 24–28 weeks of pregnancy.\n\n### How is it diagnosed?\n\nA 75-g Oral Glucose Tolerance Test (OGTT) may be used to assess blood glucose levels.\n\nThe test involves:\n\n- Fasting overnight as instructed by the healthcare team.\n- Giving a blood sample.\n- Drinking a glucose solution.\n- Giving further blood samples at specified times.\n\nThe healthcare professional interprets the results and confirms the diagnosis.\n\n> Important: Your healthcare team will use the diagnostic criteria recommended for your care setting."
+      },
+      "sort_order": 2
+    },
+    {
+      "key": "possible-effects",
+      "title": {
+        "en": "Possible effects"
+      },
+      "body": {
+        "en": "If blood glucose levels are not properly controlled during pregnancy, risk for the following effects may increase:\n\n### Short-term effects\n\n**For the mother:**\n\n- High blood pressure during pregnancy\n- Pre-eclampsia\n- Excessive amniotic fluid (polyhydramnios)\n- Increased likelihood of induction of labour\n- Increased likelihood of Caesarean birth\n\n**For the baby:**\n\n- Large baby/ excessive birth weight (macrosomia)\n- Difficult delivery and birth injury\n- Preterm birth\n- Low blood glucose (hypoglycaemia) after birth\n- Breathing difficulties after birth\n- In severe cases, stillbirth\n\n### Long-term effects\n\n**For the mother:**\n\n- Increased risk of developing type 2 diabetes in the future\n- Increased risk of hyperglycaemia/diabetes in a future pregnancy\n- Increased long-term risk of cardiovascular and metabolic disease\n\n**For the child:**\n\n- Increased risk of overweight or obesity during childhood/ later life\n- Increased risk of developing type 2 diabetes and metabolic problems later in life\n\n> Good blood glucose control and appropriate antenatal care can help reduce these risks."
+      },
+      "sort_order": 3
+    },
+    {
+      "key": "risk-factors",
+      "title": {
+        "en": "Risk Factors"
+      },
+      "body": {
+        "en": "You may have a higher risk of hyperglycaemia/gestational diabetes during pregnancy if you:\n\n- Had gestational diabetes in a previous pregnancy\n- Had a large baby in a previous pregnancy\n- Are overweight or obese\n- Have a close family member with diabetes\n- Have had diabetes or high blood glucose before pregnancy\n- Belong to a population with a higher risk of diabetes.\n\n> Having a risk factor does not mean that you will definitely develop gestational diabetes. Screening is important to identify the condition."
+      },
+      "sort_order": 4
+    }
+  ],
+  "faqs": [
+    {
+      "question": {
+        "en": "Why is screening for HIP important?"
+      },
+      "answer": {
+        "en": "Hyperglycemia in pregnancy may not cause noticeable symptoms. Screening helps identify high blood glucose early so that appropriate care can be started."
+      },
+      "sort_order": 1
+    },
+    {
+      "question": {
+        "en": "When should I be tested for diabetes during pregnancy?"
+      },
+      "answer": {
+        "en": "In Sri Lanka, all pregnant women should be screened as early as possible, preferably before 12 weeks. If diabetes is not detected, screening should be repeated at 24–28 weeks."
+      },
+      "sort_order": 2
+    },
+    {
+      "question": {
+        "en": "What is an OGTT?"
+      },
+      "answer": {
+        "en": "An Oral Glucose Tolerance Test (OGTT) measures how your body handles glucose. You will have blood samples taken before and after drinking a glucose drink."
+      },
+      "sort_order": 3
+    },
+    {
+      "question": {
+        "en": "Can I have HIP without feeling sick?"
+      },
+      "answer": {
+        "en": "Yes. Many women with gestational diabetes do not have noticeable symptoms. This is why screening is important."
+      },
+      "sort_order": 4
+    },
+    {
+      "question": {
+        "en": "Will HIP harm my baby?"
+      },
+      "answer": {
+        "en": "Poorly controlled hyperglycaemia can increase the risk of problems such as a large baby, birth complications and low blood glucose in the baby after birth. Good blood glucose control can reduce these risks."
+      },
+      "sort_order": 5
+    },
+    {
+      "question": {
+        "en": "Can I control HIP with food and physical activity?"
+      },
+      "answer": {
+        "en": "For many women, healthy eating and appropriate physical activity are important parts of managing HIP. Some women may also need medication."
+      },
+      "sort_order": 6
+    },
+    {
+      "question": {
+        "en": "Do I need medicine if I have HIP?"
+      },
+      "answer": {
+        "en": "Not everyone needs medicine. If blood glucose is not adequately controlled with lifestyle changes, your doctor may recommend medication."
+      },
+      "sort_order": 7
+    },
+    {
+      "question": {
+        "en": "Is insulin safe during pregnancy?"
+      },
+      "answer": {
+        "en": "Insulin may be recommended when needed to control blood glucose during pregnancy. Use it only as prescribed by your doctor."
+      },
+      "sort_order": 8
+    },
+    {
+      "question": {
+        "en": "Can I exercise when I have HIP?"
+      },
+      "answer": {
+        "en": "For most women, appropriate physical activity is helpful during pregnancy. Follow the activity advice given by your healthcare professional."
+      },
+      "sort_order": 9
+    },
+    {
+      "question": {
+        "en": "Do I need to check my blood sugar at home?"
+      },
+      "answer": {
+        "en": "Some women may need to check their blood glucose at home. Your healthcare professional will tell you whether you need to monitor it and when to test."
+      },
+      "sort_order": 10
+    },
+    {
+      "question": {
+        "en": "Will HIP go away after my baby is born?"
+      },
+      "answer": {
+        "en": "HIP often improves after pregnancy. However, having HIP increases the mother's future risk of type 2 diabetes, so follow-up after pregnancy is important."
+      },
+      "sort_order": 11
+    },
+    {
+      "question": {
+        "en": "Will my baby develop diabetes because I had HIP?"
+      },
+      "answer": {
+        "en": "No. Having GDM does not mean that your baby will definitely develop diabetes. However, children exposed to diabetes during pregnancy may have a higher risk of overweight, obesity and metabolic problems later in life."
+      },
+      "sort_order": 12
+    },
+    {
+      "question": {
+        "en": "Can I prevent HIP?"
+      },
+      "answer": {
+        "en": "Not all cases of HIP can be prevented. However, healthy eating, appropriate physical activity and maintaining a healthy weight before pregnancy can help reduce the risk."
+      },
+      "sort_order": 13
+    },
+    {
+      "question": {
+        "en": "Can I eat rice if I have HIP?"
+      },
+      "answer": {
+        "en": "Yes. You do not usually need to completely avoid rice. The amount, type of rice, meal balance and portion size are important. Follow the meal plan recommended by your healthcare professional or dietitian."
+      },
+      "sort_order": 14
+    },
+    {
+      "question": {
+        "en": "What should I do if my blood sugar is higher than my target?"
+      },
+      "answer": {
+        "en": "Record the result and follow the advice given by your healthcare professional. If high readings continue, contact your healthcare team."
+      },
+      "sort_order": 15
+    },
+    {
+      "question": {
+        "en": "Can HIP affect my delivery?"
+      },
+      "answer": {
+        "en": "HIP can increase the chance of having a large baby and may increase the need for induction of labour or Caesarean birth. Your healthcare team will assess your individual situation."
+      },
+      "sort_order": 16
+    },
+    {
+      "question": {
+        "en": "Do I need follow-up after delivery?"
+      },
+      "answer": {
+        "en": "Yes. Follow-up is important because women who have had HIP have a higher future risk of type 2 diabetes."
+      },
+      "sort_order": 17
+    },
+    {
+      "question": {
+        "en": "When should I seek medical help urgently?"
+      },
+      "answer": {
+        "en": "Seek medical help promptly if you feel very unwell, have severe weakness, difficulty breathing, persistent vomiting, severe abdominal pain, heavy vaginal bleeding, severe headache or blurred vision, or notice reduced fetal movements."
+      },
+      "sort_order": 18
+    }
+  ],
+  "messages": [
+    {
+      "key": "bmi.underweight",
+      "group": "bmi",
+      "title": {
+        "en": "Below the healthy range"
+      },
+      "text": {
+        "en": "Your pre-pregnancy BMI is below the healthy range. Focus on balanced nutrition and appropriate pregnancy weight gain."
+      },
+      "short_text": null
+    },
+    {
+      "key": "bmi.normal",
+      "group": "bmi",
+      "title": {
+        "en": "Healthy range"
+      },
+      "text": {
+        "en": "Your pre-pregnancy BMI is within the healthy range. Continue healthy eating and appropriate physical activity."
+      },
+      "short_text": null
+    },
+    {
+      "key": "bmi.overweight",
+      "group": "bmi",
+      "title": {
+        "en": "Above the healthy range"
+      },
+      "text": {
+        "en": "Your pre-pregnancy BMI is above the healthy range. Pay attention to healthy eating and recommended pregnancy weight gain."
+      },
+      "short_text": null
+    },
+    {
+      "key": "bmi.obese",
+      "group": "bmi",
+      "title": {
+        "en": "Obesity range"
+      },
+      "text": {
+        "en": "Your pre-pregnancy BMI is in the obesity range. Healthy eating and appropriate physical activity are important."
+      },
+      "short_text": null
+    },
+    {
+      "key": "glucose.within",
+      "group": "glucose",
+      "title": {
+        "en": "Within target"
+      },
+      "text": {
+        "en": "Your blood glucose is within your target range. Keep following your recommended meal plan, physical activity and treatment plan."
+      },
+      "short_text": {
+        "en": "Your blood sugar is on target. Keep going!"
+      }
+    },
+    {
+      "key": "glucose.above",
+      "group": "glucose",
+      "title": {
+        "en": "Above target"
+      },
+      "text": {
+        "en": "Your blood glucose is above your target range. Record this reading and follow the advice given by your healthcare professional."
+      },
+      "short_text": {
+        "en": "Your blood sugar is higher than your target. Please monitor and follow your care plan."
+      }
+    },
+    {
+      "key": "glucose.below",
+      "group": "glucose",
+      "title": {
+        "en": "Below target"
+      },
+      "text": {
+        "en": "Your blood glucose is low. If you use insulin or diabetes medicine, follow the low-blood-sugar advice given by your healthcare professional."
+      },
+      "short_text": {
+        "en": "Your blood sugar is low. Follow your low-blood sugar instructions."
+      }
+    },
+    {
+      "key": "checkin.sugar",
+      "group": "checkin",
+      "title": {
+        "en": "Blood sugar"
+      },
+      "text": {
+        "en": "You have not recorded a blood sugar reading today. If you have checked, please add it now."
+      },
+      "short_text": null
+    },
+    {
+      "key": "checkin.weight",
+      "group": "checkin",
+      "title": {
+        "en": "Weight"
+      },
+      "text": {
+        "en": "It is time to log your weight for this week."
+      },
+      "short_text": null
+    },
+    {
+      "key": "reminder.medicine",
+      "group": "reminder",
+      "title": {
+        "en": "Medicine time"
+      },
+      "text": {
+        "en": "It's time to take your medicine. Take it as prescribed by your healthcare professional."
+      },
+      "short_text": {
+        "en": "Time for your medicine!"
+      }
+    },
+    {
+      "key": "reminder.clinic",
+      "group": "reminder",
+      "title": {
+        "en": "Clinic visits"
+      },
+      "text": {
+        "en": "It's time for your clinic visit. Please attend your scheduled antenatal clinic appointment."
+      },
+      "short_text": {
+        "en": "Your clinic visit is due."
+      }
+    },
+    {
+      "key": "reminder.sugar",
+      "group": "reminder",
+      "title": {
+        "en": "Sugar check"
+      },
+      "text": {
+        "en": "It's time to check your blood sugar. Check and record your blood glucose as advised."
+      },
+      "short_text": {
+        "en": "Time to check your blood sugar."
+      }
+    },
+    {
+      "key": "reminder.exercise",
+      "group": "reminder",
+      "title": {
+        "en": "Do exercises"
+      },
+      "text": {
+        "en": "It's time to be active. Do your recommended physical activity or exercise."
+      },
+      "short_text": {
+        "en": "Time to get active!"
+      }
+    }
+  ],
+  "sugar_targets": [
+    {
+      "key": "fasting",
+      "label": {
+        "en": "Fasting glucose"
+      },
+      "min_mgdl": 70,
+      "max_mgdl": 95,
+      "min_mmol": 3.9,
+      "max_mmol": 5.3
+    },
+    {
+      "key": "post_1h",
+      "label": {
+        "en": "1-hour postprandial glucose"
+      },
+      "min_mgdl": 110,
+      "max_mgdl": 140,
+      "min_mmol": 6.1,
+      "max_mmol": 7.8
+    },
+    {
+      "key": "post_2h",
+      "label": {
+        "en": "2-hour postprandial glucose"
+      },
+      "min_mgdl": 100,
+      "max_mgdl": 120,
+      "min_mmol": 5.6,
+      "max_mmol": 6.7
+    }
+  ]
+}

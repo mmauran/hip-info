@@ -1,0 +1,57 @@
+{% extends 'base.twig' %}
+{% block title %}{{ row ? 'Edit' : 'Add' }} {{ t.singular }}{% endblock %}
+{% block content %}
+{% set action = row ? base ~ '/admin/content/' ~ slug ~ '/' ~ row.id : base ~ '/admin/content/' ~ slug %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ base }}/admin/content">Content</a></li><li class="breadcrumb-item"><a href="{{ base }}/admin/content/{{ slug }}">{{ t.title }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ row ? 'Edit' : 'Add' }}</li></ol></nav>
+<h1 class="h3 mb-3">{{ row ? 'Edit' : 'Add' }} {{ t.singular }}</h1>
+<div class="card shadow-sm"><div class="card-body" style="max-width:48rem">
+<form method="post" action="{{ action }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  {% if t.hasKey %}
+    <div class="mb-3">
+      <label class="form-label" for="key">Key</label>
+      {% if row %}
+        <input class="form-control font-monospace" id="key" value="{{ row.key }}" disabled>
+      {% else %}
+        <input class="form-control font-monospace{{ errors.key is defined ? ' is-invalid' }}" id="key" name="key" value="{{ values.key ?? '' }}" required>
+        <div class="form-text">Identifies this item in the app. It cannot be changed later.</div>
+        {% if errors.key is defined %}<div class="invalid-feedback">{{ errors.key }}</div>{% endif %}
+      {% endif %}
+    </div>
+  {% endif %}
+  {% for f in fields %}
+    {% set err = errors[f.name] ?? null %}
+    {% if f.kind == 'i18n' %}
+      {% for loc in locales %}
+        {% set id = 'f_' ~ f.name ~ '_' ~ loc %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ id }}">{{ f.label }}{% if locales|length > 1 %} <span class="badge text-bg-light border">{{ loc|upper }}</span>{% endif %}{% if not f.required or not loop.first %} <span class="text-body-secondary">(optional)</span>{% endif %}</label>
+          {% if f.input == 'textarea' %}
+            <textarea class="form-control{{ err and loop.first ? ' is-invalid' }}" id="{{ id }}" name="f[{{ f.name }}][{{ loc }}]" rows="{{ f.max > 5000 ? 14 : 4 }}">{{ values[f.name][loc] ?? '' }}</textarea>
+          {% else %}
+            <input class="form-control{{ err and loop.first ? ' is-invalid' }}" id="{{ id }}" name="f[{{ f.name }}][{{ loc }}]" value="{{ values[f.name][loc] ?? '' }}">
+          {% endif %}
+          {% if err and loop.first %}<div class="invalid-feedback">{{ err }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    {% elseif f.kind == 'bool' %}
+      <div class="form-check form-switch mb-3">
+        <input type="hidden" name="f[{{ f.name }}]" value="0">
+        <input class="form-check-input" type="checkbox" role="switch" id="f_{{ f.name }}" name="f[{{ f.name }}]" value="1"{{ (values[f.name] ?? '1') == '1' ? ' checked' }}>
+        <label class="form-check-label" for="f_{{ f.name }}">{{ f.label }}</label>
+      </div>
+    {% else %}
+      <div class="mb-3" style="max-width:14rem">
+        <label class="form-label" for="f_{{ f.name }}">{{ f.label }}</label>
+        <input class="form-control{{ err ? ' is-invalid' }}" id="f_{{ f.name }}" name="f[{{ f.name }}]" value="{{ values[f.name] ?? '' }}" inputmode="{{ f.kind == 'dec' ? 'decimal' : 'numeric' }}">
+        {% if err %}<div class="invalid-feedback">{{ err }}</div>{% endif %}
+      </div>
+    {% endif %}
+  {% endfor %}
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-outline-secondary" href="{{ base }}/admin/content/{{ slug }}">Cancel</a>
+  </div>
+</form>
+</div></div>
+{% endblock %}
