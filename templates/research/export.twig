@@ -32,9 +32,10 @@
   {% for k in [
       {'kind': 'readings', 'title': 'Blood sugar readings', 'text': 'One row per reading: slot, value and unit as entered, below / within / above target, UTC and local time.'},
       {'kind': 'weights', 'title': 'Weights', 'text': 'One row per weight entry, with the pre-pregnancy weight and the weight gain (current minus pre-pregnancy).'},
+      {'kind': 'activity', 'title': 'Stay Active log', 'text': 'One row per participant, day and activity: minutes at light, moderate and vigorous effort (or one total). Dates filter the activity day.'},
       {'kind': 'participants', 'title': 'Participant summary', 'text': 'One row per participant: enrolment, height, pre-pregnancy weight, BMI and category, record counts.'}
   ] %}
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-6 col-xl-3">
       <div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column">
         <h2 class="h5">{{ k.title }}</h2>
         <p class="text-body-secondary flex-grow-1">{{ k.text }}</p>

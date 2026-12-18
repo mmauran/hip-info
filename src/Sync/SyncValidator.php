@@ -28,7 +28,7 @@ final class SyncValidator
 
     private function run(array $b): array
     {
-        $out = ['last_sync' => null, 'profile' => null, 'weights' => [], 'readings' => []];
+        $out = ['last_sync' => null, 'profile' => null, 'weights' => [], 'readings' => [], 'activity' => []];
 
         if (($b['last_sync'] ?? null) !== null) {
             $out['last_sync'] = $this->date($b['last_sync'], 'last_sync');
@@ -43,11 +43,12 @@ final class SyncValidator
                     'height_cm' => $this->num($p['height_cm'] ?? null, 'profile.height_cm', 50, 250, nullable: true),
                     'pre_pregnancy_weight_kg' => $this->num($p['pre_pregnancy_weight_kg'] ?? null, 'profile.pre_pregnancy_weight_kg', 20, 250, nullable: true),
                     'client_updated_at' => $this->date($p['client_updated_at'] ?? null, 'profile.client_updated_at', required: true, millis: true),
+                    'details' => $this->details($p),
                 ];
             }
         }
 
-        foreach (['weights', 'readings'] as $list) {
+        foreach (['weights', 'readings', 'activity'] as $list) {
             if (!array_key_exists($list, $b)) {
                 continue;
             }
@@ -66,7 +67,11 @@ final class SyncValidator
                     $this->err($path, "The $path field must be an array.");
                     continue;
                 }
-                $out[$list][] = $list === 'weights' ? $this->weight($item, $path) : $this->reading($item, $path);
+                $out[$list][] = match ($list) {
+                    'weights' => $this->weight($item, $path),
+                    'readings' => $this->reading($item, $path),
+                    default => $this->activityDay($item, $path),
+                };
             }
         }
 
@@ -96,6 +101,117 @@ final class SyncValidator
             'uuid' => is_string($uuid) ? strtolower($uuid) : '',
             'recorded_at' => $this->date($i['recorded_at'] ?? null, "$path.recorded_at", required: true),
             'utc_offset_minutes' => $off === null ? null : (int) $off,
+            'client_updated_at' => $this->date($i['client_updated_at'] ?? null, "$path.client_updated_at", required: true, millis: true),
+            'deleted' => in_array($del, [true, 1, '1'], true),
+        ];
+    }
+
+    public const HIP_METHODS = ['diet', 'activity', 'tablets', 'insulin'];
+
+    /**
+     * Optional self-reported details. Only the keys that were sent are returned, so an older app that does not know
+     * them cannot wipe what the server already has.
+     *
+     * @return array<string,mixed>
+     */
+    private function details(array $p): array
+    {
+        $d = [];
+        if (($p['date_of_birth'] ?? null) !== null) {
+            $dob = $this->ymd($p['date_of_birth'], 'profile.date_of_birth');
+            if ($dob !== null) {
+                $today = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+                if ($dob < '1940-01-01' || $dob > $today->modify('-10 years')->format('Y-m-d')) {
+                    $this->err('profile.date_of_birth', 'The profile.date_of_birth field is not a plausible date of birth.');
+                } else {
+                    $d['date_of_birth'] = $dob;
+                }
+            }
+        }
+        if (($p['gestational_week'] ?? null) !== null) {
+            $w = $this->num($p['gestational_week'], 'profile.gestational_week', 1, 45);
+            $on = $this->ymd($p['gestational_week_on'] ?? null, 'profile.gestational_week_on');
+            if ($w !== null && $w != floor($w)) {
+                $this->err('profile.gestational_week', 'The profile.gestational_week field must be a whole number.');
+            } elseif ($w !== null && $on !== null) {
+                $d['gestational_week'] = (int) $w;
+                $d['gestational_week_on'] = $on;
+            }
+        }
+        if (array_key_exists('hip_methods', $p) && $p['hip_methods'] !== null) {
+            $m = $p['hip_methods'];
+            if (!is_array($m) || ($m !== [] && !array_is_list($m)) || array_diff($m, self::HIP_METHODS) !== []) {
+                $this->err('profile.hip_methods', 'The selected profile.hip_methods is invalid.');
+            } else {
+                $d['hip_methods'] = array_values(array_unique($m));
+            }
+        }
+
+        return $d;
+    }
+
+    private function ymd(mixed $v, string $path): ?string
+    {
+        if (!is_string($v) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            $this->err($path, "The $path field must be a valid date.");
+
+            return null;
+        }
+
+        return $v;
+    }
+
+    /** The activities of the app's Stay Active log (keys are fixed by the app) and the limits of one day. */
+    public const ACTIVITIES = ['walking_exercise', 'yoga', 'breathing', 'arm_exercise', 'cleaning', 'kitchen', 'gardening', 'child_care', 'walking_daily', 'resting', 'sleeping'];
+    private const EFFORT_FIELDS = ['light', 'moderate', 'vigorous', 'minutes'];
+
+    /** One calendar day of activity. Identified by its date; a deleted day carries no values. */
+    private function activityDay(array $i, string $path): array
+    {
+        $date = $this->ymd($i['date'] ?? null, "$path.date");
+        if ($date === null && !isset($this->errors["$path.date"])) {
+            $this->err("$path.date", "The $path.date field is required.");
+        }
+
+        $del = $i['deleted'] ?? false;
+        if (!in_array($del, [true, false, 0, 1, '0', '1'], true)) {
+            $this->err("$path.deleted", "The $path.deleted field must be true or false.");
+        }
+
+        $values = [];
+        $raw = $i['values'] ?? [];
+        if (!is_array($raw) || ($raw !== [] && array_is_list($raw))) {
+            $this->err("$path.values", "The $path.values field must be an object.");
+            $raw = [];
+        }
+        $total = 0;
+        foreach ($raw as $key => $v) {
+            if (!in_array($key, self::ACTIVITIES, true)) {
+                $this->err("$path.values.$key", "The selected $path.values.$key is invalid.");
+                continue;
+            }
+            if (!is_array($v)) {
+                $this->err("$path.values.$key", "The $path.values.$key field must be an object.");
+                continue;
+            }
+            $clean = [];
+            foreach (self::EFFORT_FIELDS as $f) {
+                $n = $this->num($v[$f] ?? 0, "$path.values.$key.$f", 0, 1440, nullable: true) ?? 0.0;
+                if ($n !== floor($n)) {
+                    $this->err("$path.values.$key.$f", "The $path.values.$key.$f field must be an integer.");
+                }
+                $clean[$f] = (int) $n;
+            }
+            $total += array_sum($clean);
+            $values[$key] = $clean;
+        }
+        if ($total > 1440) {
+            $this->err("$path.values", "The $path.values field must not add up to more than 1440 minutes.");
+        }
+
+        return [
+            'day' => $date,
+            'values' => in_array($del, [true, 1, '1'], true) ? [] : $values,
             'client_updated_at' => $this->date($i['client_updated_at'] ?? null, "$path.client_updated_at", required: true, millis: true),
             'deleted' => in_array($del, [true, 1, '1'], true),
         ];

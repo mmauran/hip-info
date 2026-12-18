@@ -46,7 +46,7 @@ final class MetricsTest extends TestCase
         $this->assertSame(24.0, Metrics::bmi(160.0, 61.5));
         $this->assertNull(Metrics::bmi(null, 60.0));
         $this->assertNull(Metrics::bmi(160.0, 0.0));
-        foreach ([[18.4, 'underweight'], [18.5, 'normal'], [24.9, 'normal'], [25.0, 'overweight'], [29.9, 'overweight'], [30.0, 'obese']] as [$b, $c]) {
+        foreach ([[18.4, 'underweight'], [18.5, 'normal'], [22.9, 'normal'], [23.0, 'overweight'], [27.4, 'overweight'], [27.5, 'obese']] as [$b, $c]) {
             $this->assertSame($c, Metrics::bmiCategory($b), (string) $b);
         }
         $this->assertSame('', Metrics::bmiCategory(null));

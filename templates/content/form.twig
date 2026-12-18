@@ -34,6 +34,15 @@
           {% if err and loop.first %}<div class="invalid-feedback">{{ err }}</div>{% endif %}
         </div>
       {% endfor %}
+    {% elseif f.kind == 'choice' %}
+      <div class="mb-3" style="max-width:24rem">
+        <label class="form-label" for="f_{{ f.name }}">{{ f.label }}</label>
+        <select class="form-select{{ err ? ' is-invalid' }}" id="f_{{ f.name }}" name="f[{{ f.name }}]">
+          <option value="">Choose…</option>
+          {% for v, label in f.max %}<option value="{{ v }}"{{ (values[f.name] ?? '') ~ '' == v ~ '' ? ' selected' }}>{{ label }}</option>{% endfor %}
+        </select>
+        {% if err %}<div class="invalid-feedback">{{ err }}</div>{% endif %}
+      </div>
     {% elseif f.kind == 'bool' %}
       <div class="form-check form-switch mb-3">
         <input type="hidden" name="f[{{ f.name }}]" value="0">

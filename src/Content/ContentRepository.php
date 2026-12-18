@@ -14,7 +14,7 @@ final class ContentRepository
     public function fingerprint(): string
     {
         $parts = [];
-        foreach (['topics', 'faqs', 'app_messages', 'sugar_targets'] as $t) {
+        foreach (['topics', 'faqs', 'app_messages', 'sugar_targets', 'diet_servings', 'diet_plans', 'menus'] as $t) {
             $r = $this->db->query("SELECT COALESCE(MAX(updated_at), 'none') AS m, COUNT(*) AS c FROM $t")->fetch();
             $parts[] = $r['m'] . '#' . $r['c'];
         }
@@ -52,6 +52,16 @@ final class ContentRepository
                 'mg_dl' => ['min' => (int) $x['min_mgdl'], 'max' => (int) $x['max_mgdl']],
                 'mmol_l' => ['min' => (float) $x['min_mmol'], 'max' => (float) $x['max_mmol']],
             ], $rows('SELECT * FROM sugar_targets ORDER BY id')),
+            'diet_servings' => array_map(fn ($x) => [
+                'pattern' => $x['pattern'], 'energy_kcal' => (int) $x['energy_kcal'], 'body_markdown' => $t($x['body']),
+            ], $rows('SELECT * FROM diet_servings WHERE is_published = 1 ORDER BY pattern, energy_kcal')),
+            'menus' => array_map(fn ($x) => [
+                'key' => $x['key'], 'title' => $t($x['title']), 'body_markdown' => $t($x['body']),
+            ], $rows('SELECT * FROM menus WHERE is_published = 1 ORDER BY sort_order, id')),
+            'diet_plans' => array_map(fn ($x) => [
+                'pattern' => $x['pattern'], 'energy_kcal' => (int) $x['energy_kcal'], 'variant' => (int) $x['variant'],
+                'title' => $t($x['title']), 'body_markdown' => $t($x['body']),
+            ], $rows('SELECT * FROM diet_plans WHERE is_published = 1 ORDER BY pattern, energy_kcal, variant')),
         ];
     }
 }

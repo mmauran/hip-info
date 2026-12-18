@@ -16,7 +16,10 @@ final class ContentAdminController
 {
     private const KEY_PATTERN = '/^[a-z0-9][a-z0-9._-]{0,99}$/';
 
-    /** kind: i18n (JSON per locale) | int | dec | bool. Keys not listed here are never written. */
+    private const PATTERNS = ['nonveg' => 'Non-vegetarian', 'nomilk' => 'Does not prefer milk or milk products', 'vegan' => 'Vegan'];
+    private const ENERGIES = [1200 => '1200 kcal', 1600 => '1600 kcal', 1800 => '1800 kcal', 2000 => '2000 kcal', 2200 => '2200 kcal'];
+
+    /** kind: i18n (JSON per locale) | int | dec | bool | choice (the last "max" entry is then the value => label list). Keys not listed here are never written. */
     private const TYPES = [
         'topics' => [
             'title' => 'Topics', 'singular' => 'topic', 'table' => 'topics', 'order' => 'sort_order, id',
@@ -60,6 +63,42 @@ final class ContentAdminController
                 ['max_mgdl', 'Maximum (mg/dL)', 'int', 'number', true, 1000],
                 ['min_mmol', 'Minimum (mmol/L)', 'dec', 'number', true, 99],
                 ['max_mmol', 'Maximum (mmol/L)', 'dec', 'number', true, 99],
+            ],
+        ],
+        'menus' => [
+            'title' => 'Healthy menus', 'singular' => 'healthy menu', 'table' => 'menus', 'order' => 'sort_order, id',
+            'create' => true, 'delete' => true, 'hasKey' => true,
+            'blurb' => 'Healthy Eating: the recipes shown as swipeable pages. The description supports the topics Markdown subset. Pictures are part of the app: the key must match a picture bundled in the app, otherwise the menu is shown without one.',
+            'fields' => [
+                ['title', 'Title', 'i18n', 'text', true, 255],
+                ['body', 'Description', 'i18n', 'textarea', true, 10000],
+                ['sort_order', 'Sort order', 'int', 'number', true, 65535],
+                ['is_published', 'Published', 'bool', 'checkbox', false, 0],
+            ],
+        ],
+        'diet-servings' => [
+            'title' => 'Diet: servings tables', 'singular' => 'servings table', 'table' => 'diet_servings', 'order' => 'pattern, energy_kcal',
+            'create' => true, 'delete' => true, 'hasKey' => false, 'unique' => ['pattern', 'energy_kcal'],
+            'blurb' => 'Healthy Eating: the daily number of servings per food group, for each dietary pattern and energy level. One per combination. Write one line per food group, like "- Cereal: 5-6".',
+            'fields' => [
+                ['pattern', 'Dietary pattern', 'choice', 'select', true, self::PATTERNS],
+                ['energy_kcal', 'Energy level', 'choice', 'select', true, self::ENERGIES],
+                ['body', 'Servings', 'i18n', 'textarea', true, 5000],
+                ['is_published', 'Published', 'bool', 'checkbox', false, 0],
+            ],
+        ],
+        'diet-plans' => [
+            'title' => 'Diet: sample plans', 'singular' => 'sample diet plan', 'table' => 'diet_plans', 'order' => 'pattern, energy_kcal, variant',
+            'create' => true, 'delete' => true, 'hasKey' => false, 'unique' => ['pattern', 'energy_kcal', 'variant'],
+            'blurb' => 'Healthy Eating: the sample diet plans (three for each dietary pattern and energy level). The body uses the same Markdown subset as topics: a **bold line** per meal, then one "- " bullet per food.',
+            'fields' => [
+                ['pattern', 'Dietary pattern', 'choice', 'select', true, self::PATTERNS],
+                ['energy_kcal', 'Energy level', 'choice', 'select', true, self::ENERGIES],
+                ['variant', 'Plan number within the group', 'choice', 'select', true, [1 => 'Plan 1', 2 => 'Plan 2', 3 => 'Plan 3']],
+                ['title', 'Title', 'i18n', 'text', true, 255],
+                ['body', 'Meals', 'i18n', 'textarea', true, 10000],
+                ['sort_order', 'Sort order', 'int', 'number', true, 65535],
+                ['is_published', 'Published', 'bool', 'checkbox', false, 0],
             ],
         ],
     ];
@@ -168,6 +207,13 @@ final class ContentAdminController
                     $errors[$name] = 'This field is required.';
                 }
                 $store[$name] = $existing === [] ? null : json_encode($existing, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            } elseif ($kind === 'choice') {
+                $s = is_string($raw) ? trim($raw) : '';
+                $shown[$name] = $s;
+                if (!array_key_exists($s, $max)) {
+                    $errors[$name] = 'Choose one of the options.';
+                }
+                $store[$name] = $s;
             } elseif ($kind === 'bool') {
                 $shown[$name] = $store[$name] = ($raw === '1') ? '1' : '0';
             } else {
@@ -178,6 +224,14 @@ final class ContentAdminController
                     $errors[$name] = $kind === 'int' ? "Enter a whole number from 0 to $max." : "Enter a number from 0 to $max with at most one decimal.";
                 }
                 $store[$name] = $kind === 'int' ? (int) $s : $s;
+            }
+        }
+        if (isset($t['unique']) && !$errors) {
+            $cond = implode(' AND ', array_map(fn ($c) => "`$c` = ?", $t['unique']));
+            $st = $this->db->prepare('SELECT id FROM ' . $t['table'] . " WHERE $cond" . ($row ? ' AND id <> ?' : ''));
+            $st->execute([...array_map(fn ($c) => $store[$c], $t['unique']), ...($row ? [$row['id']] : [])]);
+            if ($st->fetchColumn() !== false) {
+                $errors[$t['unique'][0]] = 'There is already an entry for this combination. Edit that one instead.';
             }
         }
         if ($t['table'] === 'sugar_targets' && !$errors) {
@@ -252,6 +306,9 @@ final class ContentAdminController
             'topics' => ['Key', 'Title', 'Order', 'Status'],
             'faqs' => ['Question', 'Order', 'Status'],
             'messages' => ['Group', 'Key', 'Message'],
+            'menus' => ['Key', 'Title', 'Order', 'Status'],
+            'diet-servings' => ['Pattern', 'Energy', 'Servings', 'Status'],
+            'diet-plans' => ['Pattern', 'Energy', 'Plan', 'Order', 'Status'],
             default => ['Key', 'Label', 'mg/dL', 'mmol/L'],
         };
     }
@@ -266,6 +323,9 @@ final class ContentAdminController
             'topics' => [$r['key'], $loc($r['title']), (string) $r['sort_order'], $status],
             'faqs' => [$loc($r['question']), (string) $r['sort_order'], $status],
             'messages' => [$r['group'], $r['key'], $loc($r['text'])],
+            'menus' => [$r['key'], $loc($r['title']), (string) $r['sort_order'], $status],
+            'diet-servings' => [self::PATTERNS[$r['pattern']] ?? $r['pattern'], $r['energy_kcal'] . ' kcal', $loc($r['body']), $status],
+            'diet-plans' => [self::PATTERNS[$r['pattern']] ?? $r['pattern'], $r['energy_kcal'] . ' kcal', $loc($r['title']), (string) $r['sort_order'], $status],
             default => [$r['key'], $loc($r['label']), "{$r['min_mgdl']} – {$r['max_mgdl']}", "{$r['min_mmol']} – {$r['max_mmol']}"],
         };
     }
@@ -293,6 +353,9 @@ final class ContentAdminController
 
     private function nextSort(array $t): int
     {
+        if (!in_array('sort_order', array_column($t['fields'], 0), true)) {
+            return 0;
+        }
         return (int) $this->db->query('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM ' . $t['table'])->fetchColumn();
     }
 

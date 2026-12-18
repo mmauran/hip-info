@@ -53,6 +53,43 @@ CREATE TABLE IF NOT EXISTS app_messages (
   INDEX (`group`)
 ) ENGINE=InnoDB;
 
+-- Healthy Eating: the "number of servings" table and the three sample plans for each dietary pattern and energy level.
+-- pattern: nonveg | nomilk | vegan. Bodies are Markdown (same subset as topics); the app caches them as JSON.
+CREATE TABLE IF NOT EXISTS diet_servings (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  pattern VARCHAR(16) NOT NULL,
+  energy_kcal SMALLINT UNSIGNED NOT NULL,
+  body JSON NOT NULL,
+  is_published TINYINT(1) NOT NULL DEFAULT 1,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_servings (pattern, energy_kcal)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS diet_plans (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  pattern VARCHAR(16) NOT NULL,
+  energy_kcal SMALLINT UNSIGNED NOT NULL,
+  variant TINYINT UNSIGNED NOT NULL,
+  title JSON NOT NULL,
+  body JSON NOT NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  is_published TINYINT(1) NOT NULL DEFAULT 1,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_plans (pattern, energy_kcal, variant)
+) ENGINE=InnoDB;
+
+-- Healthy Eating: the "Healthy menus" (recipes). `key` is a slug; the app shows the picture bundled under the same name
+-- (res/drawable menu_<key with _>), so a menu added here without a picture is shown as text only.
+CREATE TABLE IF NOT EXISTS menus (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `key` VARCHAR(255) NOT NULL UNIQUE,
+  title JSON NOT NULL,
+  body JSON NOT NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  is_published TINYINT(1) NOT NULL DEFAULT 1,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
 -- Ranges are stored per unit as printed in the guideline; never convert one to the other.
 CREATE TABLE IF NOT EXISTS sugar_targets (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -79,6 +116,16 @@ CREATE TABLE IF NOT EXISTS profiles (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Extra self-reported profile details (date of birth, gestational week, HIP management methods) as one encrypted
+-- JSON document. A separate table so an existing database only needs `php bin/migrate.php` (no ALTER TABLE).
+-- It follows the profile's conflict rule: it is only written when the profile push wins.
+CREATE TABLE IF NOT EXISTS profile_details (
+  user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  data TEXT NOT NULL,
+  updated_at DATETIME(6) NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS weight_entries (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   uuid CHAR(36) NOT NULL UNIQUE,
@@ -89,6 +136,19 @@ CREATE TABLE IF NOT EXISTS weight_entries (
   client_updated_at DATETIME(3) NOT NULL,
   server_updated_at DATETIME(6) NOT NULL,
   deleted_at DATETIME NULL,
+  INDEX (user_id, server_updated_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS activity_days (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  day DATE NOT NULL,
+  data TEXT NOT NULL,
+  client_updated_at DATETIME(3) NOT NULL,
+  server_updated_at DATETIME(6) NOT NULL,
+  deleted_at DATETIME NULL,
+  UNIQUE KEY (user_id, day),
   INDEX (user_id, server_updated_at),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

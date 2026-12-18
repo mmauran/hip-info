@@ -59,6 +59,7 @@ final class ResearchController
             'p' => $u, 'profile' => $profile,
             'weights' => $this->exporter->weightsOf((int) $u['id'], $profile['pre_weight_kg']),
             'readings' => $this->exporter->readingsOf((int) $u['id'], 200),
+            'activity' => $this->exporter->activityOf((int) $u['id'], 30),
         ]);
     }
 

@@ -39,6 +39,7 @@ final class DashboardStats
         }
 
         [$status, $withinTotal, $judged] = $this->status();
+        $activity = $this->activity($today, $from);
 
         return [
             'participants' => $one("SELECT COUNT(*) FROM users WHERE role = 'user'"),
@@ -51,6 +52,59 @@ final class DashboardStats
             'days' => $days,
             'status' => $status,
             'bmi' => $this->bmi(),
+            'activity' => $activity,
+        ];
+    }
+
+    /**
+     * Stay Active, aggregated: how many participants log per day, which activities are used, and the average
+     * moderate + vigorous minutes per logged day. Emptied days (tombstones) and days with no minutes do not count.
+     * @return array<string,mixed>
+     */
+    private function activity(DateTimeImmutable $today, DateTimeImmutable $from): array
+    {
+        $exporter = new DataExporter($this->db, $this->cipher);
+        $perDay = [];
+        $users30 = [];
+        $users7 = [];
+        $uses = array_fill_keys(array_keys(DataExporter::ACTIVITY_CATEGORY), 0);
+        $logged = $active = $loggedDays = 0;
+        $week = $today->modify('-6 days')->format('Y-m-d');
+        $st = $this->db->prepare('SELECT user_id, day, data FROM activity_days WHERE deleted_at IS NULL AND day >= ?');
+        $st->execute([$from->format('Y-m-d')]);
+        foreach ($st as $r) {
+            $v = $exporter->dayValues($r['data']);
+            if ($v === []) {
+                continue;
+            }
+            $perDay[$r['day']][$r['user_id']] = true;
+            $users30[$r['user_id']] = true;
+            if ($r['day'] >= $week) {
+                $users7[$r['user_id']] = true;
+            }
+            foreach (array_keys($v) as $k) {
+                if (isset($uses[$k])) {
+                    $uses[$k]++;
+                }
+            }
+            $loggedDays++;
+            $active += array_sum(array_column($v, 'moderate')) + array_sum(array_column($v, 'vigorous'));
+        }
+        $days = [];
+        for ($i = 0; $i < self::DAYS; $i++) {
+            $d = $from->modify("+$i days");
+            $days[] = ['date' => $d->format('Y-m-d'), 'label' => $d->format('j M'), 'count' => count($perDay[$d->format('Y-m-d')] ?? [])];
+        }
+        $rows = [];
+        foreach ($uses as $key => $n) {
+            $rows[] = ['label' => ucfirst(str_replace('_', ' ', $key)), 'value' => $n];
+        }
+        usort($rows, fn ($a, $b) => $b['value'] <=> $a['value']);
+
+        return [
+            'days' => $days, 'uses' => $rows, 'logged_days' => $loggedDays,
+            'participants_7d' => count($users7), 'participants_30d' => count($users30),
+            'avg_active_minutes' => $loggedDays > 0 ? (int) round($active / $loggedDays) : null,
         ];
     }
 

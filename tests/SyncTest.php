@@ -37,7 +37,7 @@ final class SyncTest extends ApiTestCase
         $this->assertSame([], $b['weights']);
         $this->assertSame([], $b['readings']);
         $this->assertNull($b['profile']);
-        $this->assertSame(['weights' => [], 'readings' => []], $b['rejected']);
+        $this->assertSame(['weights' => [], 'readings' => [], 'activity' => []], $b['rejected']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/', $b['server_time']);
     }
 
@@ -162,6 +162,88 @@ final class SyncTest extends ApiTestCase
         $this->assertEquals(61.5, $lost['pre_pregnancy_weight_kg']);
 
         $this->assertEquals(158.0, $this->sync([], $auth)['profile']['height_cm']); // fresh pull
+    }
+
+    public function testProfileDetailsRoundTripMergeAndEncryption(): void
+    {
+        $auth = $this->auth();
+        $p = fn (array $extra, string $t) => ['profile' => ['height_cm' => 158, 'pre_pregnancy_weight_kg' => 61.5, 'client_updated_at' => $t] + $extra];
+
+        $this->sync($p(['date_of_birth' => '1995-03-14', 'gestational_week' => 20, 'gestational_week_on' => '2026-11-01', 'hip_methods' => ['diet', 'insulin']], '2026-11-01T06:00:00.000Z'), $auth);
+        // A later push from an app that sends no details must not wipe them; sending only methods changes only methods.
+        $this->sync($p(['hip_methods' => ['diet']], '2026-11-02T06:00:00.000Z'), $auth);
+        $got = $this->sync([], $auth)['profile'];
+        $this->assertSame('1995-03-14', $got['date_of_birth']);
+        $this->assertSame(20, $got['gestational_week']);
+        $this->assertSame('2026-11-01', $got['gestational_week_on']);
+        $this->assertSame(['diet'], $got['hip_methods']);
+
+        $raw = (string) $this->db->query('SELECT data FROM profile_details')->fetchColumn();
+        $this->assertStringNotContainsString('1995', $raw);
+
+        // An older push loses the conflict and must not touch the details either.
+        $this->sync($p(['hip_methods' => ['tablets']], '2026-10-01T06:00:00.000Z'), $auth);
+        $this->assertSame(['diet'], $this->sync([], $auth)['profile']['hip_methods']);
+    }
+
+    public function testProfileDetailsValidation(): void
+    {
+        $auth = $this->auth();
+        $bad = fn (array $extra) => $this->call('POST', '/api/v1/sync', ['profile' => ['client_updated_at' => '2026-11-01T06:00:00.000Z'] + $extra], $auth);
+        $this->assertArrayHasKey('profile.hip_methods', $this->body($bad(['hip_methods' => ['magic']]))['errors']);
+        $this->assertArrayHasKey('profile.date_of_birth', $this->body($bad(['date_of_birth' => '2030-01-01']))['errors']);
+        $this->assertArrayHasKey('profile.gestational_week_on', $this->body($bad(['gestational_week' => 12]))['errors']);
+        $this->assertArrayHasKey('profile.gestational_week', $this->body($bad(['gestational_week' => 60, 'gestational_week_on' => '2026-11-01']))['errors']);
+    }
+
+    private function day(string $date = '2026-11-14', array $values = ['yoga' => ['minutes' => 20], 'walking_exercise' => ['moderate' => 30]], string $updated = '2026-11-14T10:00:00.000Z', bool $deleted = false): array
+    {
+        return ['date' => $date, 'values' => $values, 'client_updated_at' => $updated, 'deleted' => $deleted];
+    }
+
+    public function testActivityDaysSyncEncryptedLastWriterWinsAndTombstones(): void
+    {
+        $auth = $this->auth();
+        $b = $this->sync(['activity' => [$this->day()]], $auth);
+        $this->assertSame([], $b['activity']); // the client's own push is not echoed back
+
+        $raw = (string) $this->db->query('SELECT data FROM activity_days')->fetchColumn();
+        $this->assertStringNotContainsString('yoga', $raw);
+
+        $fresh = $this->sync([], $auth)['activity'];
+        $this->assertCount(1, $fresh);
+        $this->assertSame('2026-11-14', $fresh[0]['date']);
+        $this->assertSame(30, $fresh[0]['values']['walking_exercise']['moderate']);
+        $this->assertSame(0, $fresh[0]['values']['yoga']['light']);
+        $this->assertFalse($fresh[0]['deleted']);
+
+        // An older edit of the same day loses and the newer server copy comes back; a newer one wins.
+        $lost = $this->sync(['activity' => [$this->day(values: ['gardening' => ['light' => 5]], updated: '2026-11-14T09:00:00.000Z')]], $auth);
+        $this->assertSame(30, $lost['activity'][0]['values']['walking_exercise']['moderate']);
+        $this->sync(['activity' => [$this->day(values: ['gardening' => ['light' => 5]], updated: '2026-11-14T11:00:00.000Z')]], $auth);
+        $this->assertSame(['gardening'], array_keys($this->sync([], $auth)['activity'][0]['values']));
+
+        // Emptying a day is a tombstone that reaches other devices.
+        $this->sync(['activity' => [$this->day(values: [], updated: '2026-11-14T12:00:00.000Z', deleted: true)]], $auth);
+        $gone = $this->sync([], $auth)['activity'];
+        $this->assertTrue($gone[0]['deleted']);
+        $this->assertSame(1, (int) $this->db->query('SELECT COUNT(*) FROM activity_days')->fetchColumn());
+    }
+
+    public function testActivityDaysAreSeparatePerUserAndValidated(): void
+    {
+        $a = $this->auth();
+        $this->sync(['activity' => [$this->day()]], $a);
+        $other = $this->auth('654321', '4321');
+        $this->assertSame([], $this->sync([], $other)['activity']);
+        $this->sync(['activity' => [$this->day(values: ['yoga' => ['minutes' => 5]])]], $other); // same date, other user: no clash
+        $this->assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM activity_days')->fetchColumn());
+
+        $bad = fn (array $day) => $this->body($this->call('POST', '/api/v1/sync', ['activity' => [$day]], $a))['errors'] ?? [];
+        $this->assertArrayHasKey('activity.0.date', $bad($this->day(date: '2026-02-31')));
+        $this->assertArrayHasKey('activity.0.values.zumba', $bad($this->day(values: ['zumba' => ['minutes' => 5]])));
+        $this->assertArrayHasKey('activity.0.values.yoga.minutes', $bad($this->day(values: ['yoga' => ['minutes' => -5]])));
+        $this->assertArrayHasKey('activity.0.values', $bad($this->day(values: ['yoga' => ['minutes' => 1000], 'sleeping' => ['minutes' => 1000]])));
     }
 
     public function testValidationErrorsUseFieldPaths(): void

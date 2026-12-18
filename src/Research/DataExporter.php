@@ -17,7 +17,14 @@ use PDO;
  */
 final class DataExporter
 {
-    public const KINDS = ['participants', 'readings', 'weights'];
+    public const KINDS = ['participants', 'readings', 'weights', 'activity'];
+
+    /** Activity keys (fixed by the app) with their group, for the activity export. */
+    public const ACTIVITY_CATEGORY = [
+        'walking_exercise' => 'pregnancy_exercise', 'yoga' => 'pregnancy_exercise', 'breathing' => 'pregnancy_exercise', 'arm_exercise' => 'pregnancy_exercise',
+        'cleaning' => 'household', 'kitchen' => 'household', 'gardening' => 'household', 'child_care' => 'household', 'walking_daily' => 'household',
+        'resting' => 'sedentary', 'sleeping' => 'sedentary',
+    ];
 
     public function __construct(private PDO $db, private Cipher $cipher) {}
 
@@ -26,6 +33,7 @@ final class DataExporter
     {
         return match ($kind) {
             'readings' => ['participant', 'reading_id', 'slot', 'value', 'unit', 'status', 'recorded_at_utc', 'utc_offset_minutes', 'recorded_at_local'],
+            'activity' => ['participant', 'date', 'activity', 'category', 'light_minutes', 'moderate_minutes', 'vigorous_minutes', 'other_minutes', 'total_minutes'],
             'weights' => ['participant', 'weight_id', 'weight_kg', 'recorded_at_utc', 'utc_offset_minutes', 'recorded_at_local', 'pre_pregnancy_weight_kg', 'weight_gain_kg'],
             default => ['participant', 'active', 'enrolled_utc', 'height_cm', 'pre_pregnancy_weight_kg', 'bmi', 'bmi_category', 'readings_count', 'weights_count', 'last_reading_utc'],
         };
@@ -37,6 +45,7 @@ final class DataExporter
         yield from match ($kind) {
             'readings' => $this->readings($f),
             'weights' => $this->weights($f),
+            'activity' => $this->activity($f),
             default => $this->participants($f),
         };
     }
@@ -54,6 +63,37 @@ final class DataExporter
                 Metrics::iso($r['recorded_at']), $off, Metrics::localTime($r['recorded_at'], $off),
             ];
         }
+    }
+
+    /**
+     * One row per participant, day and activity (long format, so it pivots easily). Minutes are as entered: light / moderate / vigorous
+     * for effort activities, "other" for the single-total ones (sleeping and resting are stored in minutes too). Emptied days are skipped.
+     * @param Filters $f  @return Generator<int,list<scalar|null>>
+     */
+    private function activity(array $f): Generator
+    {
+        foreach ($this->query('activity_days', 'r', 'day', $f) as $r) {
+            foreach ($this->dayValues($r['data']) as $key => $v) {
+                yield [
+                    $r['username'], $r['day'], $key, self::ACTIVITY_CATEGORY[$key] ?? '',
+                    $v['light'], $v['moderate'], $v['vigorous'], $v['minutes'], $v['light'] + $v['moderate'] + $v['vigorous'] + $v['minutes'],
+                ];
+            }
+        }
+    }
+
+    /** @return array<string,array{light:int,moderate:int,vigorous:int,minutes:int}> only activities with something entered */
+    public function dayValues(string $encrypted): array
+    {
+        $out = [];
+        foreach ((json_decode($this->cipher->decrypt($encrypted), true) ?: []) as $key => $v) {
+            $v = ['light' => (int) ($v['light'] ?? 0), 'moderate' => (int) ($v['moderate'] ?? 0), 'vigorous' => (int) ($v['vigorous'] ?? 0), 'minutes' => (int) ($v['minutes'] ?? 0)];
+            if (array_sum($v) > 0) {
+                $out[(string) $key] = $v;
+            }
+        }
+
+        return $out;
     }
 
     /** @param Filters $f  @return Generator<int,list<scalar|null>> */
@@ -105,7 +145,20 @@ final class DataExporter
         [$h, $w] = $this->profileValues($row);
         $bmi = Metrics::bmi($h, $w);
 
-        return ['height_cm' => $h, 'pre_weight_kg' => $w, 'bmi' => $bmi, 'bmi_category' => Metrics::bmiCategory($bmi), 'updated' => $row['client_updated_at'] ?? null];
+        $det = $this->db->prepare('SELECT data FROM profile_details WHERE user_id = ?');
+        $det->execute([$userId]);
+        $dr = $det->fetch();
+        $details = $dr ? (json_decode($this->cipher->decrypt($dr['data']), true) ?: []) : [];
+        $dob = $details['date_of_birth'] ?? null;
+        $week = null;
+        if (isset($details['gestational_week'], $details['gestational_week_on'])) {
+            $days = (new \DateTimeImmutable('today', new \DateTimeZone('UTC')))->diff(new \DateTimeImmutable($details['gestational_week_on'], new \DateTimeZone('UTC')))->days;
+            $week = (int) $details['gestational_week'] + intdiv((int) $days, 7);
+        }
+
+        return ['height_cm' => $h, 'pre_weight_kg' => $w, 'bmi' => $bmi, 'bmi_category' => Metrics::bmiCategory($bmi), 'updated' => $row['client_updated_at'] ?? null,
+            'dob' => $dob, 'age' => $dob ? (new \DateTimeImmutable($dob))->diff(new \DateTimeImmutable('today'))->y : null,
+            'gest_week' => $week, 'hip_methods' => $details['hip_methods'] ?? []];
     }
 
     /** @return list<array<string,mixed>> newest first, decrypted, for the participant page */
@@ -135,6 +188,27 @@ final class DataExporter
             $kg = (float) $this->cipher->decrypt($r['weight_kg']);
             $off = $r['utc_offset_minutes'] === null ? null : (int) $r['utc_offset_minutes'];
             $out[] = ['kg' => $kg, 'gain' => Metrics::weightGain($preKg, $kg), 'utc' => Metrics::iso($r['recorded_at']), 'local' => Metrics::localTime($r['recorded_at'], $off)];
+        }
+
+        return $out;
+    }
+
+    /** @return list<array<string,mixed>> newest day first: moderate / vigorous / total minutes and the activities used */
+    public function activityOf(int $userId, int $limit): array
+    {
+        $st = $this->db->prepare('SELECT day, data FROM activity_days WHERE user_id = ? AND deleted_at IS NULL ORDER BY day DESC LIMIT ' . $limit);
+        $st->execute([$userId]);
+        $out = [];
+        foreach ($st as $r) {
+            $v = $this->dayValues($r['data']);
+            if ($v === []) {
+                continue;
+            }
+            $out[] = [
+                'day' => $r['day'], 'activities' => array_keys($v),
+                'moderate' => array_sum(array_column($v, 'moderate')), 'vigorous' => array_sum(array_column($v, 'vigorous')),
+                'total' => array_sum(array_map('array_sum', $v)),
+            ];
         }
 
         return $out;

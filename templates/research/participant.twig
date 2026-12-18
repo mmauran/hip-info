@@ -9,13 +9,16 @@
 
 <div class="card shadow-sm mb-4"><div class="card-body">
   <h2 class="h5">Profile</h2>
-  {% if profile.height_cm is null and profile.pre_weight_kg is null %}
-    <p class="mb-0 text-body-secondary">No height or pre-pregnancy weight recorded yet.</p>
+  {% if profile.height_cm is null and profile.pre_weight_kg is null and profile.dob is null and profile.gest_week is null %}
+    <p class="mb-0 text-body-secondary">No profile details recorded yet.</p>
   {% else %}
     <dl class="row mb-0">
       <dt class="col-sm-4">Height</dt><dd class="col-sm-8">{{ profile.height_cm is null ? '—' : profile.height_cm ~ ' cm' }}</dd>
       <dt class="col-sm-4">Pre-pregnancy weight</dt><dd class="col-sm-8">{{ profile.pre_weight_kg is null ? '—' : profile.pre_weight_kg ~ ' kg' }}</dd>
       <dt class="col-sm-4">Pre-pregnancy BMI</dt><dd class="col-sm-8">{{ profile.bmi is null ? '—' : profile.bmi ~ ' kg/m² (' ~ profile.bmi_category ~ ')' }}</dd>
+      <dt class="col-sm-4">Date of birth</dt><dd class="col-sm-8">{{ profile.dob is null ? '—' : profile.dob ~ ' (age ' ~ profile.age ~ ')' }}</dd>
+      <dt class="col-sm-4">Gestational week (today)</dt><dd class="col-sm-8">{{ profile.gest_week is null ? '—' : profile.gest_week }}</dd>
+      <dt class="col-sm-4">HIP management</dt><dd class="col-sm-8">{{ profile.hip_methods is empty ? '—' : profile.hip_methods|join(', ') }}</dd>
     </dl>
   {% endif %}
 </div></div>
@@ -32,6 +35,21 @@
     {% endfor %}
     </tbody>
   </table></div>
+</div></div>
+
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <h2 class="h5">Stay Active <span class="small text-body-secondary fw-normal">(latest {{ activity|length }} days logged)</span></h2>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Day</th><th class="text-end">Moderate (min)</th><th class="text-end">Vigorous (min)</th><th class="text-end">All activity (min)</th><th>Activities</th></tr></thead>
+    <tbody>
+    {% for d in activity %}
+      <tr><td>{{ d.day }}</td><td class="text-end">{{ d.moderate }}</td><td class="text-end">{{ d.vigorous }}</td><td class="text-end">{{ d.total }}</td><td>{{ d.activities|map(a => a|replace({'_': ' '}))|join(', ') }}</td></tr>
+    {% else %}
+      <tr><td colspan="5" class="text-body-secondary">No activity logged yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="small text-body-secondary mt-2 mb-0">Total includes sleeping and resting. The full log is in the activity CSV export.</p>
 </div></div>
 
 <div class="card shadow-sm"><div class="card-body">

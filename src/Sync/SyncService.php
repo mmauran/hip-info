@@ -42,6 +42,9 @@ final class SyncService
                 'recorded_at' => $this->sec($i['recorded_at']),
                 'utc_offset_minutes' => $i['utc_offset_minutes'],
             ]);
+            $activity = $this->push('activity_days', $userId, $d['activity'], $now, fn ($i) => [
+                'data' => $this->cipher->encrypt(json_encode($i['values'], JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT)),
+            ], 'day');
             $profileOutcome = $d['profile'] ? $this->pushProfile($userId, $d['profile'], $now) : 'none';
 
             $result = [
@@ -64,8 +67,14 @@ final class SyncService
                     'client_updated_at' => $this->iso($this->utc($r['client_updated_at'])),
                     'deleted' => $r['deleted_at'] !== null,
                 ], $this->pull('sugar_readings', $userId, $since, $readings)),
+                'activity' => array_map(fn ($r) => [
+                    'date' => $r['day'],
+                    'values' => json_decode($this->cipher->decrypt($r['data']), true) ?: new \stdClass(),
+                    'client_updated_at' => $this->iso($this->utc($r['client_updated_at'])),
+                    'deleted' => $r['deleted_at'] !== null,
+                ], $this->pull('activity_days', $userId, $since, $activity, 'day')),
                 'profile' => $this->pullProfile($userId, $since, $profileOutcome),
-                'rejected' => ['weights' => $weights['rejected'], 'readings' => $readings['rejected']],
+                'rejected' => ['weights' => $weights['rejected'], 'readings' => $readings['rejected'], 'activity' => $activity['rejected']],
             ];
             $this->db->commit();
 
@@ -77,22 +86,22 @@ final class SyncService
     }
 
     /** @return array{accepted:list<string>,server_wins:list<string>,rejected:list<string>} */
-    private function push(string $table, int $userId, array $items, DateTimeImmutable $now, callable $fields): array
+    private function push(string $table, int $userId, array $items, DateTimeImmutable $now, callable $fields, string $key = 'uuid'): array
     {
         $res = ['accepted' => [], 'server_wins' => [], 'rejected' => []];
-        $find = $this->db->prepare("SELECT id, user_id, client_updated_at, deleted_at FROM $table WHERE uuid = ? FOR UPDATE");
+        $find = $this->db->prepare("SELECT id, user_id, client_updated_at, deleted_at FROM $table WHERE $key = ? FOR UPDATE");
 
         foreach ($items as $item) {
-            $find->execute([$item['uuid']]);
+            $find->execute([$item[$key]]);
             $existing = $find->fetch() ?: null;
 
             // A UUID that belongs to someone else is refused without revealing anything about it.
             if ($existing && (int) $existing['user_id'] !== $userId) {
-                $res['rejected'][] = $item['uuid'];
+                $res['rejected'][] = $item[$key];
                 continue;
             }
             if ($existing && $this->utc($existing['client_updated_at']) >= $item['client_updated_at']) {
-                $res['server_wins'][] = $item['uuid'];
+                $res['server_wins'][] = $item[$key];
                 continue;
             }
 
@@ -106,18 +115,18 @@ final class SyncService
                 $set = implode(', ', array_map(fn ($c) => "$c = ?", array_keys($row)));
                 $this->db->prepare("UPDATE $table SET $set WHERE id = ?")->execute([...array_values($row), $existing['id']]);
             } else {
-                $row += ['uuid' => $item['uuid'], 'user_id' => $userId];
+                $row += [$key => $item[$key], 'user_id' => $userId];
                 $cols = implode(', ', array_keys($row));
                 $marks = implode(', ', array_fill(0, count($row), '?'));
                 $this->db->prepare("INSERT INTO $table ($cols) VALUES ($marks)")->execute(array_values($row));
             }
-            $res['accepted'][] = $item['uuid'];
+            $res['accepted'][] = $item[$key];
         }
 
         return $res;
     }
 
-    private function pull(string $table, int $userId, ?DateTimeImmutable $since, array $pushed): array
+    private function pull(string $table, int $userId, ?DateTimeImmutable $since, array $pushed, string $key = 'uuid'): array
     {
         $params = [$userId];
         // since = null (fresh install) selects everything; server_wins rows are always returned.
@@ -126,12 +135,12 @@ final class SyncService
             $params[] = $this->micro($since);
         }
         if ($pushed['server_wins']) {
-            $or .= ' OR uuid IN (' . implode(',', array_fill(0, count($pushed['server_wins']), '?')) . ')';
+            $or .= " OR $key IN (" . implode(',', array_fill(0, count($pushed['server_wins']), '?')) . ')';
             array_push($params, ...$pushed['server_wins']);
         }
         $sql = "SELECT * FROM $table WHERE user_id = ? AND ($or)";
         if ($pushed['accepted']) {
-            $sql .= ' AND uuid NOT IN (' . implode(',', array_fill(0, count($pushed['accepted']), '?')) . ')';
+            $sql .= " AND $key NOT IN (" . implode(',', array_fill(0, count($pushed['accepted']), '?')) . ')';
             array_push($params, ...$pushed['accepted']);
         }
         $st = $this->db->prepare($sql . ' ORDER BY server_updated_at, id');
@@ -164,7 +173,36 @@ final class SyncService
                 ->execute([...$vals, $userId]);
         }
 
+        if ($p['details'] !== []) {
+            $this->pushDetails($userId, $p['details'], $now);
+        }
+
         return 'applied';
+    }
+
+    /** @param array<string,mixed> $new only the keys the client sent; they are merged into what is stored */
+    private function pushDetails(int $userId, array $new, DateTimeImmutable $now): void
+    {
+        $st = $this->db->prepare('SELECT data FROM profile_details WHERE user_id = ? FOR UPDATE');
+        $st->execute([$userId]);
+        $row = $st->fetch();
+        $old = $row ? (json_decode($this->cipher->decrypt($row['data']), true) ?: []) : [];
+        $data = $this->cipher->encrypt(json_encode(array_replace($old, $new), JSON_THROW_ON_ERROR));
+        if ($row) {
+            $this->db->prepare('UPDATE profile_details SET data = ?, updated_at = ? WHERE user_id = ?')->execute([$data, $this->micro($now), $userId]);
+        } else {
+            $this->db->prepare('INSERT INTO profile_details (data, updated_at, user_id) VALUES (?, ?, ?)')->execute([$data, $this->micro($now), $userId]);
+        }
+    }
+
+    /** @return array<string,mixed> */
+    private function detailsOf(int $userId): array
+    {
+        $st = $this->db->prepare('SELECT data FROM profile_details WHERE user_id = ?');
+        $st->execute([$userId]);
+        $row = $st->fetch();
+
+        return $row ? (json_decode($this->cipher->decrypt($row['data']), true) ?: []) : [];
     }
 
     private function pullProfile(int $userId, ?DateTimeImmutable $since, string $outcome): ?array
@@ -186,7 +224,7 @@ final class SyncService
             'height_cm' => $p['height_cm'] === null ? null : (float) $this->cipher->decrypt($p['height_cm']),
             'pre_pregnancy_weight_kg' => $p['pre_pregnancy_weight_kg'] === null ? null : (float) $this->cipher->decrypt($p['pre_pregnancy_weight_kg']),
             'client_updated_at' => $this->iso($this->utc($p['client_updated_at'])),
-        ];
+        ] + $this->detailsOf($userId);
     }
 
     private function numStr(float $v): string

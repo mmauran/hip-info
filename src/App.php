@@ -133,7 +133,7 @@ final class App
                 $a->get('/participants', [ResearchController::class, 'participants']);
                 $a->get('/participants/{id:[0-9]+}', [ResearchController::class, 'participant']);
                 $a->get('/export', [ResearchController::class, 'exportPage']);
-                $a->get('/export/{kind:participants|readings|weights}.csv', [ResearchController::class, 'download']);
+                $a->get('/export/{kind:participants|readings|weights|activity}.csv', [ResearchController::class, 'download']);
 
                 $a->get('/audit', [AuditController::class, 'index'])->add(RequireAdmin::class);
 

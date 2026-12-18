@@ -57,7 +57,7 @@ final class ContentAdminTest extends ApiTestCase
     public function testSeedLoadsEnglishContentAndIsServedByTheApi(): void
     {
         $this->seed();
-        $this->assertSame(4, (int) $this->db->query('SELECT COUNT(*) FROM topics')->fetchColumn());
+        $this->assertSame(8, (int) $this->db->query('SELECT COUNT(*) FROM topics')->fetchColumn()); // 4 HIP topics + the Stay Active guide + 3 Healthy Eating texts
         $this->assertSame(18, (int) $this->db->query('SELECT COUNT(*) FROM faqs')->fetchColumn());
         $this->assertSame(3, (int) $this->db->query('SELECT COUNT(*) FROM sugar_targets')->fetchColumn());
 
@@ -66,7 +66,7 @@ final class ContentAdminTest extends ApiTestCase
         $res = $this->call('GET', '/api/v1/content', null, ['Authorization' => "Bearer $token"]);
         $this->assertSame(200, $res->getStatusCode());
         $c = json_decode((string) $res->getBody(), true);
-        $this->assertCount(4, $c['topics']);
+        $this->assertCount(8, $c['topics']);
         $this->assertCount(18, $c['faqs']);
         $this->assertSame(['min' => 70, 'max' => 95], $c['sugar_targets'][0]['mg_dl']);
     }
@@ -167,5 +167,69 @@ final class ContentAdminTest extends ApiTestCase
         $this->assertSame(422, $this->submit("/admin/content/sugar-targets/$id", $f('96', '95'))->getStatusCode());
         $this->assertSame(303, $this->submit("/admin/content/sugar-targets/$id", $f('72', '95'))->getStatusCode());
         $this->assertSame(72, (int) $this->db->query("SELECT min_mgdl FROM sugar_targets WHERE id = $id")->fetchColumn());
+    }
+
+    public function testDietPlansAreSeededServedAndEditableByAdmin(): void
+    {
+        $this->seed();
+        $this->assertSame(15, (int) $this->db->query('SELECT COUNT(*) FROM diet_servings')->fetchColumn());
+        $this->assertSame(45, (int) $this->db->query('SELECT COUNT(*) FROM diet_plans')->fetchColumn());
+        $this->seed(); // re-running adds nothing
+        $this->assertSame(45, (int) $this->db->query('SELECT COUNT(*) FROM diet_plans')->fetchColumn());
+
+        $login = $this->call('POST', '/api/v1/login', ['username' => '123456', 'pin' => '1234']);
+        $token = json_decode((string) $login->getBody(), true)['token'];
+        $c = json_decode((string) $this->call('GET', '/api/v1/content', null, ['Authorization' => "Bearer $token"])->getBody(), true);
+        $this->assertCount(15, $c['diet_servings']);
+        $this->assertCount(45, $c['diet_plans']);
+        $plan = $c['diet_plans'][0];
+        $this->assertSame(['nonveg', 1200, 1], [$plan['pattern'], $plan['energy_kcal'], $plan['variant']]);
+        $this->assertSame('Sample diet plan 1', $plan['title']);
+        $this->assertStringContainsString('**Breakfast (7.00 - 7.30 AM)**', $plan['body_markdown']);
+
+        $this->login('ann@example.org');
+        $this->assertStringContainsString('Sample diet plan 45', $this->page('/admin/content/diet-plans'));
+        $this->assertStringContainsString('Vegan', $this->page('/admin/content/diet-servings'));
+
+        $before = (new \Hip\Content\ContentRepository($this->db))->fingerprint();
+        $id = (int) $this->db->query("SELECT id FROM diet_plans WHERE pattern = 'vegan' AND energy_kcal = 1200 AND variant = 1")->fetchColumn();
+        $f = fn (array $over = []) => ['f' => $over + ['pattern' => 'vegan', 'energy_kcal' => '1200', 'variant' => '1', 'title' => ['en' => 'Edited plan'], 'body' => ['en' => "**Breakfast (7 AM)**\n- Oats"], 'sort_order' => '16', 'is_published' => '1']];
+        $this->assertSame(303, $this->submit("/admin/content/diet-plans/$id", $f())->getStatusCode());
+        $this->assertNotSame($before, (new \Hip\Content\ContentRepository($this->db))->fingerprint());
+
+        // a second plan for the same pattern / energy / number is refused, and so is an unknown option
+        $this->assertSame(422, $this->submit('/admin/content/diet-plans', $f())->getStatusCode());
+        $this->assertSame(422, $this->submit('/admin/content/diet-plans', $f(['pattern' => 'keto', 'variant' => '2']))->getStatusCode());
+        $this->assertSame(303, $this->submit('/admin/content/diet-plans', $f(['variant' => '3', 'energy_kcal' => '1800']))->getStatusCode());
+
+        $this->assertSame(200, $this->submit("/admin/content/diet-plans/$id/delete", [], ['HX-Request' => 'true'])->getStatusCode());
+        $this->assertSame(45, (int) $this->db->query('SELECT COUNT(*) FROM diet_plans')->fetchColumn());
+    }
+
+    public function testHealthyMenusAreSeededServedInOrderAndEditableByAdmin(): void
+    {
+        $this->seed();
+        $this->assertSame(12, (int) $this->db->query('SELECT COUNT(*) FROM menus')->fetchColumn());
+        $this->seed(); // re-running adds nothing
+        $this->assertSame(12, (int) $this->db->query('SELECT COUNT(*) FROM menus')->fetchColumn());
+
+        $token = json_decode((string) $this->call('POST', '/api/v1/login', ['username' => '123456', 'pin' => '1234'])->getBody(), true)['token'];
+        $get = fn () => json_decode((string) $this->call('GET', '/api/v1/content', null, ['Authorization' => "Bearer $token"])->getBody(), true)['menus'];
+        $menus = $get();
+        $this->assertCount(12, $menus);
+        $this->assertSame(['baked-vegetable-salad', 'Baked Vegetable Salad'], [$menus[0]['key'], $menus[0]['title']]);
+        $this->assertStringContainsString('180 °C', $menus[0]['body_markdown']);
+        $this->assertSame('vegetable-muffin', $menus[11]['key']);
+
+        $this->login('ann@example.org');
+        $this->assertStringContainsString('Oats Uppuma', $this->page('/admin/content/menus'));
+        $id = (int) $this->db->query("SELECT id FROM menus WHERE `key` = 'oats-omelet'")->fetchColumn();
+        $edit = fn (string $published) => ['f' => ['title' => ['en' => 'Oats Omelette'], 'body' => ['en' => 'Edited.'], 'sort_order' => '0'] + ($published === '1' ? ['is_published' => '1'] : [])];
+        $this->assertSame(303, $this->submit("/admin/content/menus/$id", $edit('1'))->getStatusCode());
+        $this->assertSame('Oats Omelette', $get()[0]['title'], 'sort order 0 moves it to the front');
+        $this->assertSame(303, $this->submit("/admin/content/menus/$id", $edit('0'))->getStatusCode());
+        $this->assertCount(11, $get(), 'an unpublished menu is not served');
+        $this->assertSame(422, $this->submit('/admin/content/menus', ['key' => 'oats-uppuma'] + $edit('1'))->getStatusCode(), 'duplicate key');
+        $this->assertSame(303, $this->submit('/admin/content/menus', ['key' => 'ragi-roti'] + $edit('1'))->getStatusCode());
     }
 }

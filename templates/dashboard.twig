@@ -55,6 +55,35 @@
   </div></div></div>
 </div>
 
+<h2 class="h4 mt-4 mb-1">Stay Active</h2>
+<p class="text-body-secondary">Activity logged in the app over the last 30 days. Totals only.</p>
+<div class="row g-3 mb-3">
+  {% set atiles = [
+    {'label': 'Logging activity this week', 'value': s.activity.participants_7d, 'note': s.activity.participants_30d ~ ' in the last 30 days'},
+    {'label': 'Days logged', 'value': s.activity.logged_days|number_format, 'note': 'participant-days, last 30 days'},
+    {'label': 'Moderate + vigorous', 'value': s.activity.avg_active_minutes is null ? '—' : s.activity.avg_active_minutes ~ ' min', 'note': 'average per logged day'},
+  ] %}
+  {% for t in atiles %}
+    <div class="col-12 col-md-4"><div class="card shadow-sm h-100"><div class="card-body">
+      <div class="small text-body-secondary">{{ t.label }}</div>
+      <div class="stat-value">{{ t.value }}</div>
+      <div class="small text-body-secondary">{{ t.note }}</div>
+    </div></div></div>
+  {% endfor %}
+</div>
+<div class="row g-4">
+  <div class="col-12 col-xl-7"><div class="card shadow-sm h-100"><div class="card-body">
+    <h2 class="h5 mb-0">Participants logging activity per day</h2>
+    <p class="small text-body-secondary">Distinct participants with activity recorded, last 30 days.</p>
+    {{ chart_columns(s.activity.days, 'Participants logging activity per day', 'participants') }}
+  </div></div></div>
+  <div class="col-12 col-xl-5"><div class="card shadow-sm h-100"><div class="card-body">
+    <h2 class="h5 mb-0">Activities used</h2>
+    <p class="small text-body-secondary">Participant-days on which each activity was logged, last 30 days.</p>
+    {{ chart_bars(s.activity.uses, 'Days logged per activity') }}
+  </div></div></div>
+</div>
+
 <div class="d-flex flex-wrap gap-2 mt-4">
   <a class="btn btn-primary" href="{{ base }}/admin/participants">Participants</a>
   <a class="btn btn-outline-primary" href="{{ base }}/admin/export">Export data</a>

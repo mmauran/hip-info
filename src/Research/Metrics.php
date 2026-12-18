@@ -40,8 +40,8 @@ final class Metrics
         return match (true) {
             $bmi === null => '',
             $bmi < 18.5 => 'underweight',
-            $bmi < 25.0 => 'normal',
-            $bmi < 30.0 => 'overweight',
+            $bmi < 23.0 => 'normal',
+            $bmi < 27.5 => 'overweight',
             default => 'obese',
         };
     }
